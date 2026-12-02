@@ -12,7 +12,7 @@ window.PROM_CONTENT = {
     badges: { title: '畢業角色徽章組', description: '四款圓形徽章，包含兩款熊角色與兩款鴨子角色設計。' },
     charm: { title: 'NTPU 畢業角色吊飾', description: '畢業帽鴨子與圍巾熊角色搭配大型 NTPU 字樣的透明吊飾。' },
     postcards: { title: '畢業紀念明信片', description: '兩款明信片設計，分別為 Happy Graduation 2027 與 NTPU Class of 2027。' },
-    dollBag: { title: 'NTPU 透明娃包', description: '空的透明拉鍊娃包以月桂枝、星芒、NTPU 與 Class of 2027 字樣裝飾。' },
+    dollBag: { title: 'NTPU 透明娃包', description: '空的透明拉鍊娃包以星芒、NTPU 與 Class of 2027 字樣裝飾。' },
     tshirt: { title: 'NTPU 畢業紀念短袖', description: '白色短袖正面為 NTPU 小標，背面為大型月亮鴨子與 National Taipei University 圖案。' }
   }
 };
