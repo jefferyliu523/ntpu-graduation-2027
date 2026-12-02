@@ -1,0 +1,26 @@
+// Always enter at the top instead of restoring a previous browser position.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+const resetScrollPosition = () => {
+  const root = document.documentElement;
+  const previousBehavior = root.style.scrollBehavior;
+  root.style.scrollBehavior = 'auto';
+  window.scrollTo(0, 0);
+  requestAnimationFrame(() => { root.style.scrollBehavior = previousBehavior; });
+};
+resetScrollPosition();
+window.addEventListener('pageshow', resetScrollPosition);
+
+const content = window.PROM_CONTENT;
+document.querySelectorAll('[data-content]').forEach(element => {
+  if (content[element.dataset.content]) element.textContent = content[element.dataset.content];
+});
+const dialog = document.querySelector('#product-dialog');
+document.querySelectorAll('[data-product]').forEach(button => button.addEventListener('click', () => {
+  const product = content.products[button.dataset.product];
+  document.querySelector('#dialog-title').textContent = product.title;
+  document.querySelector('#dialog-description').textContent = product.description;
+  dialog.setAttribute('aria-labelledby', 'dialog-title');
+  dialog.showModal();
+}));
+dialog.querySelectorAll('button').forEach(button => button.addEventListener('click', () => dialog.close()));
+dialog.addEventListener('click', event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
