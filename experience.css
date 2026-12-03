@@ -138,173 +138,6 @@
   color: #f7f7f299;
 }
 
-.style-quiz {
-  display: grid;
-  grid-template-columns: minmax(240px, .65fr) minmax(0, 1.35fr);
-  gap: 70px;
-  align-items: start;
-}
-
-.quiz-heading {
-  position: sticky;
-  top: 28px;
-}
-
-.quiz-heading > p:last-child {
-  color: #65564a;
-  font-size: 15px;
-  line-height: 1.9;
-}
-
-.quiz-shell {
-  display: grid;
-  gap: 22px;
-}
-
-.quiz-card {
-  border: 1px solid var(--wine);
-  background: #e9e1ce;
-  padding: 30px;
-}
-
-.quiz-card fieldset {
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  padding: 0 0 25px;
-  margin: 0 0 25px;
-}
-
-.quiz-card legend {
-  font-weight: 800;
-  font-size: 17px;
-  margin-bottom: 15px;
-}
-
-.quiz-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.quiz-choice {
-  position: relative;
-  cursor: pointer;
-}
-
-.quiz-choice input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.quiz-choice span {
-  display: block;
-  border: 1px solid var(--wine);
-  background: var(--cream);
-  padding: 10px 15px;
-  font-size: 14px;
-  transition: background-color .18s, color .18s, transform .18s;
-}
-
-.quiz-choice input:checked + span {
-  background: var(--wine);
-  color: var(--cream);
-  transform: translateY(-2px);
-  box-shadow: 3px 3px 0 var(--gold);
-}
-
-.quiz-choice input:focus-visible + span {
-  outline: 3px solid #296c78;
-  outline-offset: 3px;
-}
-
-.quiz-actions {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-
-.quiz-actions .button {
-  border: 0;
-}
-
-.ghost-button {
-  border: 0;
-  border-bottom: 1px solid var(--wine);
-  background: transparent;
-  color: var(--wine);
-  padding: 10px 2px;
-  font-weight: 600;
-}
-
-.style-result {
-  --look-accent: #111;
-  border: 1px solid var(--wine);
-  background: #fff;
-  padding: 30px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 10px 10px 0 var(--gold);
-}
-
-.style-result::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 9px;
-  height: 100%;
-  background: var(--look-accent);
-}
-
-.style-result[hidden] {
-  display: none;
-}
-
-.result-kicker {
-  font: 700 12px Arial, sans-serif;
-  letter-spacing: 2px;
-  margin: 0 0 14px;
-}
-
-.style-result h3 {
-  font: 900 36px/.95 'Barlow Condensed', Impact, sans-serif;
-  margin: 0 0 25px;
-  color: var(--look-accent);
-}
-
-.style-result dl div {
-  grid-template-columns: 120px 1fr;
-  padding: 14px 0;
-}
-
-.style-result dt {
-  font-weight: 700;
-}
-
-.style-result dd {
-  font-weight: 500;
-  line-height: 1.8;
-}
-
-.result-signoff {
-  font-size: 13px;
-  line-height: 1.8;
-  color: #65564a;
-  margin: 20px 0 0;
-  border-top: 1px dashed var(--line);
-  padding-top: 18px;
-}
-
-.quiz-note {
-  grid-column: 2;
-  color: #755d50;
-  font-size: 12px;
-  line-height: 1.8;
-  margin: 0;
-}
-
 @media (max-width: 950px) {
   nav {
     gap: 16px;
@@ -338,23 +171,22 @@
     min-height: 0;
   }
 
-  .style-quiz {
-    grid-template-columns: 1fr;
-    gap: 30px;
-  }
 
-  .quiz-heading {
-    position: static;
-  }
 
-  .quiz-note {
-    grid-column: 1;
-  }
 }
 
 @media (max-width: 650px) {
-  header nav a:nth-child(2) {
+  header nav a:not(.registration-link) {
     display: none;
+  }
+
+  header .registration-link {
+    display: inline-flex;
+    padding: 10px 12px;
+  }
+
+  header .registration-link span {
+    margin-left: 12px;
   }
 
   .culture-intro,
@@ -393,49 +225,14 @@
     padding: 24px;
   }
 
-  .quiz-card {
-    padding: 24px 18px;
-  }
 
-  .quiz-options {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
-  .quiz-choice span {
-    text-align: center;
-    padding: 10px 8px;
-  }
 
-  .quiz-actions {
-    align-items: stretch;
-    flex-direction: column;
-  }
 
-  .quiz-actions .button,
-  .ghost-button {
-    justify-content: center;
-    width: 100%;
-  }
 
-  .style-result {
-    padding: 26px 22px;
-  }
 
-  .style-result h3 {
-    font-size: 32px;
-  }
 
-  .style-result dl div {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
 
-  .style-result dt {
-    font-size: 12px;
-  }
 
-  .style-result dd {
-    font-size: 14px;
-  }
 }
+
