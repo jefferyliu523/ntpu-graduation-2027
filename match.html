@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#79d8d5">
+  <meta name="description" content="NTPU 2027 畢業舞會校內舞伴配對專區。"><title>找舞伴｜THE LAST DANCE</title>
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="match.css"><link rel="stylesheet" href="pages.css">
+  <script src="content.js" defer></script><script src="app.js" defer></script><script type="module" src="match.mjs"></script>
+</head>
+<body class="match-page">
+  <a class="skip" href="#main">跳至主要內容</a><div class="announcement">FIND YOUR PROM PARTNER · 找到一起赴約的人</div>
+  <header><a class="brand" href="index.html">✦ LAST DANCE <small>GRADUATION SOCIAL CLUB</small></a><nav aria-label="主要導覽"><a href="event.html">舞會資訊</a><a href="culture.html">舞會文化</a><a href="goods.html">紀念周邊</a><a href="match.html" aria-current="page">找舞伴</a><a class="nav-ticket registration-link" href="registration.html">立即報名 <span>✦</span></a></nav></header>
+  <main id="main" class="subpage-main">
+    <section class="page-hero"><div><p class="eyebrow">FIND YOUR PROM PARTNER</p><h1>MEET<br><span>HERE.</span></h1><p class="page-hero-copy">建立一張只公開暱稱、系所、興趣與簡介的舞伴卡片。配對成功後，雙方才會看到彼此留下的聯絡方式。</p></div><aside class="page-stamp"><span>NTPU MEMBERS ONLY</span><strong>LET'S DANCE</strong></aside></section>
+
+    <section class="match-section section" aria-labelledby="match-title">
+      <div class="match-heading"><div><p class="eyebrow">NTPU PROM MATCH</p><h2 id="match-title">找到一起赴約的人。</h2><p class="section-copy">只限 NTPU Google Workspace 帳號使用。你也可以把自己的舞伴卡片製作成圖片分享；圖片不包含聯絡方式。</p></div><aside class="privacy-card"><b>PRIVACY FIRST / 隱私優先</b><p>不公開真實姓名、學號與聯絡方式。你可以隨時暫停顯示自己的舞伴卡片。</p></aside></div>
+
+      <div id="match-status" class="match-status" role="status">正在確認登入狀態…</div>
+      <div id="match-auth" class="match-auth"><div><span>NTPU MEMBERS ONLY</span><h3>先用學校 Google 帳號登入</h3><p>正式版只接受 <strong>@gm.ntpu.edu.tw</strong> 帳號。</p></div><div class="match-auth-actions"><button id="match-login" class="button" type="button">使用 NTPU Google 帳號登入</button><button id="match-demo-login" class="match-secondary" type="button">先看測試版</button><button id="match-logout" class="match-secondary" type="button" hidden>登出</button></div></div>
+
+      <div id="match-app" class="match-app" hidden>
+        <div class="match-userbar"><p>目前身分：<strong id="match-user-name">尚未登入</strong><small id="match-user-email"></small></p><div class="match-user-actions"><button id="match-share-profile" class="match-secondary" type="button" hidden>分享我的卡片</button><button id="match-edit-profile" class="match-secondary" type="button">編輯我的卡片</button></div></div>
+        <div class="match-tabs" role="tablist" aria-label="舞伴配對功能"><button type="button" role="tab" aria-selected="true" data-match-tab="browse">尋找舞伴</button><button type="button" role="tab" aria-selected="false" data-match-tab="profile">我的資料</button><button type="button" role="tab" aria-selected="false" data-match-tab="inbox">邀請匣 <span id="match-inbox-count"></span></button><button type="button" role="tab" aria-selected="false" data-match-tab="matches">配對成功</button></div>
+
+        <section id="match-panel-browse" class="match-panel" data-match-panel="browse"><div class="match-filters"><label>搜尋暱稱或興趣<input id="match-search" type="search" placeholder="例如：電影、攝影、音樂"></label><label>系所<select id="match-department-filter"><option value="">全部系所</option></select></label><label>想一起做的事<select id="match-interest-filter"><option value="">全部興趣</option><option>一起跳舞</option><option>一起拍照</option><option>結伴入場</option><option>認識新朋友</option></select></label></div><div id="match-profile-grid" class="match-profile-grid" aria-live="polite"></div><p id="match-empty" class="match-empty" hidden>目前沒有符合條件的舞伴卡片。</p></section>
+
+        <section id="match-panel-profile" class="match-panel" data-match-panel="profile" hidden>
+          <form id="match-profile-form" class="match-profile-form">
+            <div class="form-heading"><div><span>YOUR PROM CARD</span><h3>建立我的舞伴卡片</h3></div><p>標示「不公開」的欄位只會在配對成功後顯示給對方。</p></div>
+            <div class="match-form-grid">
+              <label>公開暱稱<input name="nickname" required maxlength="24" autocomplete="nickname" placeholder="例如：小舞"></label>
+              <label>系所<input name="department" required maxlength="40" list="ntpu-departments" placeholder="例如：企業管理學系"></label>
+              <datalist id="ntpu-departments"><option value="法律學系"><option value="企業管理學系"><option value="金融與合作經營學系"><option value="會計學系"><option value="統計學系"><option value="公共行政暨政策學系"><option value="社會學系"><option value="經濟學系"><option value="中國文學系"><option value="應用外語學系"><option value="歷史學系"><option value="資訊工程學系"><option value="電機工程學系"><option value="通訊工程學系"></datalist>
+              <fieldset class="match-interest-field"><legend>想一起做的事（可複選）</legend><label><input type="checkbox" name="interests" value="一起跳舞">一起跳舞</label><label><input type="checkbox" name="interests" value="一起拍照">一起拍照</label><label><input type="checkbox" name="interests" value="結伴入場">結伴入場</label><label><input type="checkbox" name="interests" value="認識新朋友">認識新朋友</label></fieldset>
+              <label class="match-wide">簡短介紹<textarea name="intro" required maxlength="180" rows="4" placeholder="分享喜歡的音樂、興趣，或希望怎麼度過舞會。"></textarea><small><span id="match-intro-count">0</span>/180</small></label>
+              <label>聯絡方式（不公開）<select name="contactType" required><option value="">請選擇</option><option value="Instagram">Instagram</option><option value="LINE">LINE</option><option value="Email">Email</option></select></label>
+              <label>聯絡帳號（不公開）<input name="contactValue" required maxlength="100" autocomplete="off" placeholder="配對成功後才顯示"></label>
+            </div>
+            <label class="match-consent"><input type="checkbox" name="active" checked>同意公開我的暱稱、系所、興趣與簡介</label><label class="match-consent"><input type="checkbox" name="consent" required>我了解聯絡方式只有在雙方配對成功後，才會提供給對方</label>
+            <div class="match-form-actions"><button class="button" type="submit">儲存舞伴卡片</button><span id="match-save-note"></span></div><p class="share-note">儲存後可產生分享圖片；圖片只包含公開卡片內容，不會包含聯絡方式。</p>
+          </form>
+        </section>
+
+        <section id="match-panel-inbox" class="match-panel" data-match-panel="inbox" hidden><div class="match-list-heading"><div><span>INVITATIONS</span><h3>收到與送出的邀請</h3></div><p>被邀請的人可以接受或婉拒；送出者可在回覆前解除邀請。</p></div><div id="match-request-list" class="match-request-list"></div></section>
+        <section id="match-panel-matches" class="match-panel" data-match-panel="matches" hidden><div class="match-list-heading"><div><span>IT'S A MATCH</span><h3>配對成功</h3></div><p>這裡才會顯示雙方同意提供的聯絡方式。</p></div><div id="match-success-list" class="match-success-list"></div></section>
+      </div>
+    </section>
+
+    <dialog id="match-request-dialog" class="match-dialog"><button class="close" type="button" data-close-match-dialog aria-label="關閉">×</button><p class="eyebrow">SEND AN INVITATION</p><h2 id="match-request-name">提出舞伴邀請</h2><p>對方接受後，你們才會看到彼此的聯絡方式。</p><label>附上一句話（選填）<textarea id="match-request-message" maxlength="100" rows="3" placeholder="例如：我們都喜歡拍照，要不要一起參加？"></textarea></label><div class="match-dialog-actions"><button class="match-secondary" type="button" data-close-match-dialog>取消</button><button id="match-send-request" class="button" type="button">送出邀請</button></div></dialog>
+  </main>
+  <footer><a class="brand" href="index.html">✦ LAST DANCE</a><p>2027 臺北大學畢業舞會</p><span>FIND YOUR PARTNER.</span></footer>
+</body>
+</html>

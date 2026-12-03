@@ -1,0 +1,168 @@
+/* Shared layouts for the multi-page graduation site. */
+body { min-height: 100vh; }
+
+header nav a[aria-current="page"] {
+  border-bottom: 2px solid currentColor;
+  padding-bottom: 5px;
+}
+
+.page-hero {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: clamp(70px, 10vw, 130px) 6%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr);
+  gap: clamp(36px, 7vw, 100px);
+  align-items: end;
+}
+
+.page-hero h1 {
+  font-size: clamp(64px, 9vw, 126px);
+  line-height: .86;
+}
+
+.page-hero h1 span { color: var(--gold); }
+
+.page-hero-copy {
+  max-width: 660px;
+  color: #50463e;
+  font-size: 17px;
+  line-height: 1.9;
+}
+
+.page-stamp {
+  border: 1px solid #111;
+  background: #79d8d5;
+  box-shadow: 10px 10px 0 #111;
+  padding: 30px;
+  transform: rotate(1deg);
+}
+
+.page-stamp span {
+  display: block;
+  font: 800 14px/1.2 Arial, sans-serif;
+  letter-spacing: .14em;
+}
+
+.page-stamp strong {
+  display: block;
+  margin-top: 16px;
+  font: 900 clamp(42px, 6vw, 76px)/.9 'Barlow Condensed', Impact, sans-serif;
+}
+
+.home-directory {
+  background: #f7f7f2;
+}
+
+.page-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #111;
+  border-left: 1px solid #111;
+}
+
+.page-links a {
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid #111;
+  border-bottom: 1px solid #111;
+  padding: 28px;
+  background: #fff;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.page-links a:nth-child(2),
+.page-links a:nth-child(5) { background: #dff7f5; }
+
+.page-links a:hover,
+.page-links a:focus-visible {
+  background: #79d8d5;
+  transform: translateY(-3px);
+}
+
+.page-links span {
+  font: 800 12px/1 Arial, sans-serif;
+  letter-spacing: .13em;
+}
+
+.page-links h3 {
+  margin: 28px 0 8px;
+  font-size: 25px;
+}
+
+.page-links p {
+  margin: 0;
+  color: #50463e;
+  line-height: 1.7;
+}
+
+.page-links b {
+  margin-top: 24px;
+  font: 800 13px/1 Arial, sans-serif;
+}
+
+.subpage-main > .section:first-of-type { padding-top: 70px; }
+.subpage-main .goods { padding-top: 85px; }
+.match-page .match-section { border-top: 0; }
+.registration-page .registration-choice { min-height: 55vh; }
+
+.match-user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.share-note {
+  margin: 16px 0 0;
+  color: #555;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@media (max-width: 950px) {
+  .page-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page-hero { grid-template-columns: 1fr; }
+  .page-stamp { max-width: 420px; }
+}
+
+@media (max-width: 650px) {
+  header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  header nav {
+    order: 2;
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 8px 0 2px;
+    scrollbar-width: thin;
+  }
+
+  header nav a,
+  header nav a:not(.registration-link),
+  header .registration-link {
+    display: inline-flex;
+    flex: 0 0 auto;
+    padding: 10px 12px;
+    border: 1px solid #111;
+  }
+
+  header nav a[aria-current="page"] {
+    background: #79d8d5;
+    border-bottom: 1px solid #111;
+  }
+
+  header .registration-link span { display: none; }
+  .page-hero { padding-top: 58px; padding-bottom: 64px; }
+  .page-hero h1 { font-size: clamp(58px, 20vw, 88px); }
+  .page-links { grid-template-columns: 1fr; }
+  .page-links a { min-height: 190px; }
+  .match-user-actions { justify-content: flex-start; }
+  .match-user-actions .match-secondary { width: 100%; }
+}

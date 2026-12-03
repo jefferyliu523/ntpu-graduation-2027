@@ -36,6 +36,7 @@ const elements = {
   userName: $("#match-user-name"),
   userEmail: $("#match-user-email"),
   editProfile: $("#match-edit-profile"),
+  shareProfile: $("#match-share-profile"),
   profileForm: $("#match-profile-form"),
   profileGrid: $("#match-profile-grid"),
   empty: $("#match-empty"),
@@ -622,6 +623,134 @@ function escapeHtml(value = "") {
   return node.innerHTML;
 }
 
+function canvasTextLines(context, text, maxWidth) {
+  const lines = [];
+  String(text || "").split("\n").forEach((paragraph) => {
+    let line = "";
+    [...paragraph].forEach((character) => {
+      const candidate = line + character;
+      if (line && context.measureText(candidate).width > maxWidth) {
+        lines.push(line);
+        line = character;
+      } else {
+        line = candidate;
+      }
+    });
+    if (line) lines.push(line);
+  });
+  return lines;
+}
+
+function createShareCard(profile) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 1500;
+  const context = canvas.getContext("2d");
+  const ink = "#111111";
+  const cream = "#f7f7f2";
+  const mint = "#79d8d5";
+
+  context.fillStyle = cream;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = ink;
+  context.fillRect(0, 0, canvas.width, 34);
+  context.fillRect(0, canvas.height - 34, canvas.width, 34);
+  context.strokeStyle = ink;
+  context.lineWidth = 5;
+  context.strokeRect(62, 62, 1076, 1376);
+
+  context.fillStyle = mint;
+  context.fillRect(62, 62, 1076, 190);
+  context.fillStyle = ink;
+  context.font = '800 28px Arial, "Noto Sans TC", sans-serif';
+  context.letterSpacing = "3px";
+  context.fillText("NTPU PROM CARD", 105, 132);
+  context.font = '700 24px Arial, "Noto Sans TC", sans-serif';
+  context.fillText("CLASS OF 2027  /  THE LAST DANCE", 105, 194);
+
+  let nicknameSize = 86;
+  context.font = `900 ${nicknameSize}px Arial, "Noto Sans TC", sans-serif`;
+  while (context.measureText(profile.nickname).width > 990 && nicknameSize > 48) {
+    nicknameSize -= 4;
+    context.font = `900 ${nicknameSize}px Arial, "Noto Sans TC", sans-serif`;
+  }
+  context.fillText(profile.nickname, 105, 370);
+  context.font = '700 34px Arial, "Noto Sans TC", sans-serif';
+  context.fillStyle = "#444444";
+  context.fillText(profile.department, 105, 430);
+
+  context.fillStyle = ink;
+  context.font = '800 25px Arial, "Noto Sans TC", sans-serif';
+  context.fillText("想一起做的事", 105, 530);
+  let chipX = 105;
+  let chipY = 570;
+  context.font = '700 26px Arial, "Noto Sans TC", sans-serif';
+  (profile.interests || []).forEach((interest) => {
+    const width = context.measureText(interest).width + 52;
+    if (chipX + width > 1090) {
+      chipX = 105;
+      chipY += 70;
+    }
+    context.strokeStyle = ink;
+    context.lineWidth = 3;
+    context.strokeRect(chipX, chipY, width, 50);
+    context.fillStyle = ink;
+    context.fillText(interest, chipX + 26, chipY + 34);
+    chipX += width + 18;
+  });
+
+  const introTop = chipY + 150;
+  context.font = '800 25px Arial, "Noto Sans TC", sans-serif';
+  context.fillText("ABOUT ME / 自我介紹", 105, introTop);
+  context.font = '500 34px Arial, "Noto Sans TC", sans-serif';
+  const introLines = canvasTextLines(context, profile.intro, 930).slice(0, 7);
+  introLines.forEach((line, index) => context.fillText(line, 105, introTop + 70 + index * 56));
+
+  context.fillStyle = mint;
+  context.fillRect(105, 1260, 990, 3);
+  context.fillStyle = ink;
+  context.font = '900 44px Arial, "Noto Sans TC", sans-serif';
+  context.fillText("FIND ME AT THE PROM", 105, 1340);
+  context.font = '700 24px Arial, "Noto Sans TC", sans-serif';
+  context.fillText("2027.05.28  ·  NATIONAL TAIPEI UNIVERSITY", 105, 1390);
+
+  const dataUrl = canvas.toDataURL("image/png");
+  const binary = atob(dataUrl.split(",")[1]);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return new Blob([bytes], { type: "image/png" });
+}
+
+async function shareCurrentProfile() {
+  if (!state.profile) {
+    setStatus("請先建立並儲存自己的舞伴卡片。", "warning");
+    switchTab("profile");
+    return;
+  }
+
+  const blob = createShareCard(state.profile);
+  const safeName = state.profile.nickname.replace(/[^\p{L}\p{N}_-]+/gu, "-") || "prom-card";
+  const file = new File([blob], `${safeName}-prom-card.png`, { type: "image/png" });
+
+  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({
+      title: `${state.profile.nickname} 的舞伴卡片`,
+      text: "我的 NTPU 2027 畢業舞會卡片",
+      files: [file]
+    });
+    setStatus("舞伴卡片已分享。", "success");
+    return;
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus("卡片圖片已下載，可以分享到社群或傳給朋友。", "success");
+}
+
 function profileName(uid) {
   return state.profiles.find((profile) => profile.id === uid)?.nickname || "尚未建立卡片的同學";
 }
@@ -755,6 +884,7 @@ async function refresh() {
   renderProfiles();
   renderRequests();
   fillProfileForm();
+  if (elements.shareProfile) elements.shareProfile.hidden = !state.profile;
   await renderMatches();
   setStatus(
     demoMode
@@ -854,6 +984,16 @@ $$("[data-match-tab]").forEach((button) => {
 });
 
 elements.editProfile.addEventListener("click", () => switchTab("profile"));
+elements.shareProfile?.addEventListener("click", async () => {
+  try {
+    elements.shareProfile.disabled = true;
+    await shareCurrentProfile();
+  } catch (error) {
+    if (error.name !== "AbortError") setStatus(error.message || "卡片分享失敗。", "error");
+  } finally {
+    elements.shareProfile.disabled = false;
+  }
+});
 [elements.search, elements.departmentFilter, elements.interestFilter].forEach((control) => {
   control.addEventListener("input", renderProfiles);
   control.addEventListener("change", renderProfiles);
