@@ -1,4 +1,4 @@
-/* Shared layouts for the multi-page graduation site. */
+/* Shared editorial layouts for the multi-page graduation site. */
 body { min-height: 100vh; }
 
 header nav a[aria-current="page"] {
@@ -6,36 +6,46 @@ header nav a[aria-current="page"] {
   padding-bottom: 5px;
 }
 
+/* Compact subpage masthead: editorial copy on the left, ticket stamp on the right. */
 .page-hero {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: clamp(70px, 10vw, 130px) 6%;
+  max-width: none;
+  min-height: 350px;
+  margin: 0;
+  padding: 52px max(6%, calc((100vw - 1197px) / 2));
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr);
-  gap: clamp(36px, 7vw, 100px);
-  align-items: end;
+  grid-template-columns: minmax(0, 1.12fr) minmax(320px, .88fr);
+  gap: clamp(44px, 7vw, 100px);
+  align-items: center;
+  border-bottom: 1px solid #111;
+  background: linear-gradient(90deg, #f7f7f2 0 66%, #dff7f5 66% 100%);
 }
+
+.page-hero > div { max-width: 690px; }
 
 .page-hero h1 {
-  font-size: clamp(64px, 9vw, 126px);
-  line-height: .86;
+  margin-bottom: 24px;
+  font-size: clamp(64px, 7.2vw, 104px);
+  line-height: .84;
 }
 
-.page-hero h1 span { color: var(--gold); }
+.page-hero h1 span { color: #43bdb9; }
 
 .page-hero-copy {
-  max-width: 660px;
+  max-width: 620px;
+  margin: 0;
   color: #50463e;
-  font-size: 17px;
-  line-height: 1.9;
+  font-size: 16px;
+  line-height: 1.85;
 }
 
 .page-stamp {
+  width: min(100%, 460px);
+  justify-self: end;
   border: 1px solid #111;
   background: #79d8d5;
-  box-shadow: 10px 10px 0 #111;
-  padding: 30px;
-  transform: rotate(1deg);
+  box-shadow: 9px 9px 0 #111;
+  padding: clamp(26px, 4vw, 42px);
+  transform: rotate(-1deg);
 }
 
 .page-stamp span {
@@ -46,23 +56,147 @@ header nav a[aria-current="page"] {
 
 .page-stamp strong {
   display: block;
-  margin-top: 16px;
-  font: 900 clamp(42px, 6vw, 76px)/.9 'Barlow Condensed', Impact, sans-serif;
+  margin-top: 18px;
+  font: 900 clamp(46px, 5.4vw, 74px)/.88 'Barlow Condensed', Impact, sans-serif;
 }
 
-.home-directory {
-  background: #f7f7f2;
+/* Dual countdown shared by every page. */
+.countdown-board {
+  max-width: none;
+  margin: 0;
+  padding: 72px max(6%, calc((100vw - 1197px) / 2));
+  background: #111;
+  color: #f7f7f2;
+  border-bottom: 1px solid #111;
 }
+
+.countdown-heading {
+  max-width: 1197px;
+  margin: 0 auto 34px;
+  display: grid;
+  grid-template-columns: 1.25fr .75fr;
+  gap: 54px;
+  align-items: end;
+}
+
+.countdown-heading h2 {
+  margin-bottom: 0;
+  font-size: clamp(32px, 4vw, 50px);
+  line-height: 1.25;
+}
+
+.countdown-heading > p {
+  margin: 0;
+  color: #f7f7f2b8;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.countdown-grid {
+  max-width: 1197px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.countdown-card {
+  min-width: 0;
+  border: 1px solid #f7f7f2;
+  background: #f7f7f2;
+  color: #111;
+  padding: 26px;
+  box-shadow: 7px 7px 0 #79d8d5;
+}
+
+.countdown-graduation {
+  background: #79d8d5;
+  box-shadow: 7px 7px 0 #f7f7f2;
+}
+
+.countdown-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #111;
+}
+
+.countdown-card-head span {
+  display: block;
+  font: 800 12px/1.2 Arial, sans-serif;
+  letter-spacing: .14em;
+}
+
+.countdown-card-head h3 {
+  margin: 7px 0 0;
+  font-size: 22px;
+}
+
+.countdown-card-head time {
+  flex: 0 0 auto;
+  border: 1px solid #111;
+  padding: 8px 10px;
+  font: 800 13px/1 Arial, sans-serif;
+}
+
+.countdown-units {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 22px;
+}
+
+.countdown-units > div {
+  min-width: 0;
+  border-right: 1px solid #111;
+  padding: 0 14px;
+  text-align: center;
+}
+
+.countdown-units > div:first-child { padding-left: 0; }
+.countdown-units > div:last-child { padding-right: 0; border-right: 0; }
+
+.countdown-units strong {
+  display: block;
+  overflow: hidden;
+  font: 900 clamp(40px, 5vw, 68px)/1 'Barlow Condensed', Impact, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-units span {
+  display: block;
+  margin-top: 8px;
+  font: 800 13px/1 Arial, sans-serif;
+}
+
+.countdown-ended {
+  margin: 24px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.countdown-caption {
+  max-width: 1197px;
+  margin: 26px auto 0;
+  color: #f7f7f294;
+  font: 700 12px/1.5 Arial, sans-serif;
+  letter-spacing: .13em;
+}
+
+/* Home directory uses a balanced 2 + 3 editorial grid. */
+.home-directory { background: #f7f7f2; }
 
 .page-links {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   border-top: 1px solid #111;
   border-left: 1px solid #111;
 }
 
 .page-links a {
-  min-height: 230px;
+  grid-column: span 2;
+  min-height: 215px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -73,8 +207,9 @@ header nav a[aria-current="page"] {
   transition: background .2s ease, transform .2s ease;
 }
 
+.page-links a:nth-child(-n + 2) { grid-column: span 3; }
 .page-links a:nth-child(2),
-.page-links a:nth-child(5) { background: #dff7f5; }
+.page-links a:nth-child(4) { background: #dff7f5; }
 
 .page-links a:hover,
 .page-links a:focus-visible {
@@ -87,26 +222,30 @@ header nav a[aria-current="page"] {
   letter-spacing: .13em;
 }
 
-.page-links h3 {
-  margin: 28px 0 8px;
-  font-size: 25px;
-}
+.page-links h3 { margin: 28px 0 8px; font-size: 25px; }
+.page-links p { margin: 0; color: #50463e; line-height: 1.7; }
+.page-links b { margin-top: 24px; font: 800 13px/1 Arial, sans-serif; }
 
-.page-links p {
-  margin: 0;
-  color: #50463e;
-  line-height: 1.7;
+/* Subpage rhythm and width corrections. */
+.subpage-main .countdown-board { padding-top: 38px; padding-bottom: 38px; }
+.subpage-main .countdown-heading,
+.subpage-main .countdown-caption { display: none; }
+.subpage-main .countdown-card { padding: 20px; box-shadow: 5px 5px 0 #79d8d5; }
+.subpage-main .countdown-graduation { box-shadow: 5px 5px 0 #f7f7f2; }
+.subpage-main .countdown-card-head { padding-bottom: 14px; }
+.subpage-main .countdown-card-head h3 { font-size: 18px; }
+.subpage-main .countdown-units { margin-top: 16px; }
+.subpage-main .countdown-units strong { font-size: clamp(36px, 4vw, 54px); }
+.subpage-main > .section:not(.countdown-board) { border-top: 1px solid #111; }
+.subpage-main .goods { padding-top: 82px; }
+.registration-page .registration-choice,
+.match-page .match-section {
+  max-width: none;
+  padding-left: max(6%, calc((100vw - 1197px) / 2));
+  padding-right: max(6%, calc((100vw - 1197px) / 2));
 }
-
-.page-links b {
-  margin-top: 24px;
-  font: 800 13px/1 Arial, sans-serif;
-}
-
-.subpage-main > .section:first-of-type { padding-top: 70px; }
-.subpage-main .goods { padding-top: 85px; }
-.match-page .match-section { border-top: 0; }
-.registration-page .registration-choice { min-height: 55vh; }
+.registration-page .registration-choice { min-height: 0; }
+.match-page .match-section { border-top: 1px solid #111; }
 
 .match-user-actions {
   display: flex;
@@ -122,17 +261,37 @@ header nav a[aria-current="page"] {
   line-height: 1.7;
 }
 
+@media (min-width: 951px) {
+  .subpage-main .about {
+    grid-template-columns: minmax(300px, .82fr) minmax(560px, 1.18fr);
+    gap: 7%;
+  }
+
+  .subpage-main .ticket {
+    min-height: 0;
+    padding: 34px 40px;
+  }
+
+  .subpage-main .ticket h3 { font-size: 50px; margin: 26px 0; }
+  .subpage-main .ticket dl div { padding: 16px 0; }
+}
+
 @media (max-width: 950px) {
+  .page-hero {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, .72fr);
+    gap: 34px;
+  }
+
+  .countdown-heading { grid-template-columns: 1fr; gap: 18px; }
+  .countdown-grid { grid-template-columns: 1fr; gap: 22px; }
   .page-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .page-hero { grid-template-columns: 1fr; }
-  .page-stamp { max-width: 420px; }
+  .page-links a,
+  .page-links a:nth-child(-n + 2) { grid-column: span 1; }
 }
 
 @media (max-width: 650px) {
-  header {
-    flex-wrap: wrap;
-    align-items: flex-start;
-  }
+  header { flex-wrap: wrap; align-items: flex-start; }
 
   header nav {
     order: 2;
@@ -159,10 +318,29 @@ header nav a[aria-current="page"] {
   }
 
   header .registration-link span { display: none; }
-  .page-hero { padding-top: 58px; padding-bottom: 64px; }
-  .page-hero h1 { font-size: clamp(58px, 20vw, 88px); }
+
+  .page-hero {
+    display: block;
+    padding: 48px 6% 54px;
+    background: linear-gradient(180deg, #f7f7f2 0 68%, #dff7f5 68% 100%);
+  }
+
+  .page-hero h1 { font-size: clamp(58px, 19vw, 82px); }
+  .page-stamp { width: auto; margin-top: 42px; justify-self: auto; transform: rotate(-.5deg); }
+
+  .countdown-board { padding: 54px 6%; }
+  .countdown-heading h2 { font-size: 31px; }
+  .countdown-card { padding: 20px 16px; box-shadow: 5px 5px 0 #79d8d5; }
+  .countdown-graduation { box-shadow: 5px 5px 0 #f7f7f2; }
+  .countdown-card-head { display: block; }
+  .countdown-card-head time { display: inline-block; margin-top: 14px; }
+  .countdown-units > div { padding: 0 7px; }
+  .countdown-units strong { font-size: clamp(34px, 12vw, 48px); }
+
   .page-links { grid-template-columns: 1fr; }
-  .page-links a { min-height: 190px; }
+  .page-links a,
+  .page-links a:nth-child(-n + 2) { grid-column: auto; min-height: 185px; }
+
   .match-user-actions { justify-content: flex-start; }
   .match-user-actions .match-secondary { width: 100%; }
 }
