@@ -528,7 +528,7 @@ function leaveApp() {
   elements.app.hidden = true;
   elements.logout.hidden = true;
   elements.login.hidden = false;
-  elements.demoLogin.hidden = false;
+  elements.demoLogin.hidden = !demoMode;
   setStatus(
     demoMode
       ? "尚未連接 Firebase，目前可以先使用測試模式預覽。"
