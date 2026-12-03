@@ -57,6 +57,38 @@ html { overflow-anchor: none; }
 }
 .poster-photo figcaption span { font-weight: 400; }
 
+/* Give the event ticket more presence on desktop without changing mobile. */
+@media (min-width: 951px) {
+  .about {
+    grid-template-columns: minmax(300px, .72fr) minmax(620px, 1.28fr);
+    gap: 6%;
+  }
+  .ticket {
+    min-height: 520px;
+    padding: 38px 46px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .ticket-head { font-size: 14px; }
+  .ticket h3 {
+    font-size: 54px;
+    margin: 30px 0;
+  }
+  .ticket dl div { padding: 18px 0; }
+  .ticket dt { font-size: 12px; }
+  .ticket dd { font-size: 17px; }
+  .ticket-foot {
+    margin-top: 22px;
+    padding-top: 22px;
+    font-size: 10px;
+  }
+  .ticket .barcode {
+    width: 98px;
+    height: 30px;
+  }
+}
+
 @media (max-width: 950px) {
   .poster-photo { padding: 8px; }
   .products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
