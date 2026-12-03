@@ -289,8 +289,8 @@ async function saveFirebaseProfile(profile, contact) {
 async function sendFirebaseRequest(recipientId, message) {
   const requestId = `${state.user.uid}_${recipientId}`;
   const requestRef = doc(state.db, "requests", requestId);
-  const existing = await getDoc(requestRef);
-  if (existing.exists()) {
+  const existing = state.requests.some((request) => request.id === requestId);
+  if (existing) {
     throw new Error("你已經邀請過這位同學。");
   }
 
