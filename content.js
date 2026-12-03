@@ -3,7 +3,7 @@ window.PROM_CONTENT = {
   date: '2027 年 5 月 28 日',
   venue: '臺北大學崇越館',
   audience: '臺北大學全校畢業生',
-  dress: '復古禮服・綻放青春風采',
+  dress: '美式復古・穿出你的青春',
   registration: '報名尚未開放。正式日期、票價與報名連結將由主辦單位確認後更新於此。',
   products: {
     cupSleeve: { title: 'Happy Graduation 杯套', description: '米白色布面杯套搭配長提把，印有 Happy Graduation 2027 與畢業角色圖案。' },

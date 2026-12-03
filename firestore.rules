@@ -1,0 +1,85 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isNtpuAccount() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.matches('.*@gm\\.ntpu\\.edu\\.tw$');
+    }
+
+    function isOwner(uid) {
+      return isNtpuAccount() && request.auth.uid == uid;
+    }
+
+    function acceptedRequest(firstUid, secondUid) {
+      return exists(/databases/$(database)/documents/requests/$(firstUid + '_' + secondUid))
+        && get(/databases/$(database)/documents/requests/$(firstUid + '_' + secondUid)).data.status == 'accepted';
+    }
+
+    function isAcceptedPair(viewerUid, contactOwnerUid) {
+      return isNtpuAccount()
+        && (
+          acceptedRequest(viewerUid, contactOwnerUid)
+          || acceptedRequest(contactOwnerUid, viewerUid)
+        );
+    }
+
+    match /profiles/{uid} {
+      // 舞伴專區只允許 NTPU Google Workspace 帳號讀取。
+      allow read: if isNtpuAccount();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'nickname', 'department', 'interests', 'intro', 'active', 'createdAt', 'updatedAt'
+        ]);
+      allow delete: if isOwner(uid);
+    }
+
+    match /contacts/{uid} {
+      // 聯絡方式只有本人或已配對成功的對方能讀取。
+      allow read: if isOwner(uid) || isAcceptedPair(request.auth.uid, uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'type', 'value', 'createdAt', 'updatedAt'
+        ]);
+      allow delete: if isOwner(uid);
+    }
+
+    match /requests/{requestId} {
+      allow read: if isNtpuAccount()
+        && (resource.data.senderId == request.auth.uid
+          || resource.data.recipientId == request.auth.uid);
+
+      allow create: if isNtpuAccount()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.recipientId != request.auth.uid
+        && requestId == request.resource.data.senderId + '_' + request.resource.data.recipientId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly([
+          'senderId', 'recipientId', 'status', 'message', 'createdAt', 'updatedAt'
+        ]);
+
+      // 只有收到邀請的人能接受或拒絕，而且不能偷改邀請雙方。
+      allow update: if isNtpuAccount()
+        && resource.data.recipientId == request.auth.uid
+        && request.resource.data.senderId == resource.data.senderId
+        && request.resource.data.recipientId == resource.data.recipientId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['accepted', 'rejected'];
+
+      // 送出者可以在尚未處理前取消邀請。
+      allow delete: if isNtpuAccount()
+        && resource.data.senderId == request.auth.uid
+        && resource.data.status == 'pending';
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
