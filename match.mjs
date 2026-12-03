@@ -14,6 +14,7 @@ import {
   getDocs,
   getFirestore,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -61,6 +62,7 @@ const state = {
   profile: null,
   profiles: [],
   requests: [],
+  pairings: {},
   selectedRecipientId: null,
   auth: null,
   db: null
@@ -164,17 +166,36 @@ function formatStatus(status) {
     pending: "等待回覆",
     accepted: "已接受",
     rejected: "已婉拒",
+    withdrawn: "已解除邀請",
     unmatched: "已解除配對"
   }[status] || status;
 }
 
+function pairingFor(uid) {
+  return state.pairings[uid] || null;
+}
+
+function isUserPaired(uid) {
+  return Boolean(pairingFor(uid));
+}
+
+function isStalePendingRequest(request) {
+  return request.status === "pending" && isUserPaired(request.recipientId);
+}
+
 function sendBlockMessage() {
-  if (state.requests.some((request) => request.status === "accepted")) {
+  if (
+    isUserPaired(state.user.uid) ||
+    state.requests.some((request) => request.status === "accepted")
+  ) {
     return "你已經配對成功；如需邀請其他人，請先解除目前的配對。";
   }
   if (
     state.requests.some(
-      (request) => request.senderId === state.user.uid && request.status === "pending"
+      (request) =>
+        request.senderId === state.user.uid &&
+        request.status === "pending" &&
+        !isStalePendingRequest(request)
     )
   ) {
     return "一次只能送出一個邀請，請等待對方接受或拒絕。";
@@ -183,10 +204,13 @@ function sendBlockMessage() {
 }
 
 function acceptanceBlockMessage(requestId) {
+  const currentRequest = state.requests.find((request) => request.id === requestId);
+  if (currentRequest && isUserPaired(currentRequest.senderId)) {
+    return "提出邀請的同學已經配對成功，這筆邀請不能再接受。";
+  }
   if (
-    state.requests.some(
-      (request) => request.id !== requestId && request.status === "accepted"
-    )
+    isUserPaired(state.user.uid) ||
+    state.requests.some((request) => request.id !== requestId && request.status === "accepted")
   ) {
     return "你已經有配對成功的舞伴，不能再接受其他邀請。";
   }
@@ -218,6 +242,19 @@ async function loadDemoData() {
   state.requests = data.requests.filter(
     (request) => request.senderId === state.user.uid || request.recipientId === state.user.uid
   );
+  state.pairings = data.requests
+    .filter((request) => request.status === "accepted")
+    .reduce((pairings, request) => {
+      pairings[request.senderId] = {
+        partnerId: request.recipientId,
+        requestId: request.id
+      };
+      pairings[request.recipientId] = {
+        partnerId: request.senderId,
+        requestId: request.id
+      };
+      return pairings;
+    }, {});
 }
 
 async function saveDemoProfile(profile, contact) {
@@ -236,7 +273,7 @@ async function sendDemoRequest(recipientId, message) {
   const data = getDemoData();
   const id = `${state.user.uid}_${recipientId}`;
   const existing = data.requests.find((request) => request.id === id);
-  if (existing && !["rejected", "unmatched"].includes(existing.status)) {
+  if (existing && !["rejected", "withdrawn", "unmatched"].includes(existing.status)) {
     throw new Error("你已經邀請過這位同學。");
   }
 
@@ -261,8 +298,14 @@ async function sendDemoRequest(recipientId, message) {
 async function respondDemoRequest(requestId, status) {
   const data = getDemoData();
   const request = data.requests.find((item) => item.id === requestId);
-  if (!request || request.recipientId !== state.user.uid) {
-    throw new Error("只有收到邀請的人可以回覆。");
+  const canWithdraw =
+    request?.senderId === state.user.uid && request.status === "pending" && status === "withdrawn";
+  const canRespond =
+    request?.recipientId === state.user.uid &&
+    request.status === "pending" &&
+    ["accepted", "rejected"].includes(status);
+  if (!request || (!canWithdraw && !canRespond)) {
+    throw new Error("這筆邀請目前無法變更。");
   }
   request.status = status;
   request.updatedAt = timestampValue();
@@ -313,6 +356,71 @@ async function loadFirebaseData() {
     ...item.data()
   }));
   state.requests = [...new Map(requests.map((item) => [item.id, item])).values()];
+
+  const pairingsReady = await loadFirebasePairings();
+  const accepted = state.requests.find((request) => request.status === "accepted");
+  if (
+    pairingsReady &&
+    accepted &&
+    (!pairingFor(accepted.senderId) || !pairingFor(accepted.recipientId))
+  ) {
+    try {
+      await ensureFirebasePairing(accepted);
+      await loadFirebasePairings();
+    } catch (error) {
+      console.warn("無法補上既有配對狀態", error);
+    }
+  }
+}
+
+async function loadFirebasePairings() {
+  try {
+    const snapshot = await getDocs(collection(state.db, "pairings"));
+    state.pairings = Object.fromEntries(
+      snapshot.docs.map((item) => [item.id, { id: item.id, ...item.data() }])
+    );
+    return true;
+  } catch (error) {
+    // 新規則發布前保留既有登入與瀏覽功能。
+    if (error.code === "permission-denied") {
+      state.pairings = {};
+      return false;
+    }
+    throw error;
+  }
+}
+
+async function ensureFirebasePairing(request) {
+  const requestRef = doc(state.db, "requests", request.id);
+  const senderPairRef = doc(state.db, "pairings", request.senderId);
+  const recipientPairRef = doc(state.db, "pairings", request.recipientId);
+
+  await runTransaction(state.db, async (transaction) => {
+    const requestSnapshot = await transaction.get(requestRef);
+    const senderPairSnapshot = await transaction.get(senderPairRef);
+    const recipientPairSnapshot = await transaction.get(recipientPairRef);
+    if (!requestSnapshot.exists() || requestSnapshot.data().status !== "accepted") return;
+    if (senderPairSnapshot.exists() && recipientPairSnapshot.exists()) return;
+    if (senderPairSnapshot.exists() || recipientPairSnapshot.exists()) {
+      throw new Error("配對狀態不一致，請聯絡管理員。");
+    }
+
+    const now = serverTimestamp();
+    transaction.set(senderPairRef, {
+      userId: request.senderId,
+      partnerId: request.recipientId,
+      requestId: request.id,
+      createdAt: now,
+      updatedAt: now
+    });
+    transaction.set(recipientPairRef, {
+      userId: request.recipientId,
+      partnerId: request.senderId,
+      requestId: request.id,
+      createdAt: now,
+      updatedAt: now
+    });
+  });
 }
 
 async function saveFirebaseProfile(profile, contact) {
@@ -348,7 +456,7 @@ async function sendFirebaseRequest(recipientId, message) {
   const requestId = `${state.user.uid}_${recipientId}`;
   const requestRef = doc(state.db, "requests", requestId);
   const existing = state.requests.find((request) => request.id === requestId);
-  if (existing && !["rejected", "unmatched"].includes(existing.status)) {
+  if (existing && !["rejected", "withdrawn", "unmatched"].includes(existing.status)) {
     throw new Error("你已經邀請過這位同學。");
   }
 
@@ -372,16 +480,73 @@ async function sendFirebaseRequest(recipientId, message) {
 }
 
 async function respondFirebaseRequest(requestId, status) {
-  await updateDoc(doc(state.db, "requests", requestId), {
-    status,
-    updatedAt: serverTimestamp()
+  const requestRef = doc(state.db, "requests", requestId);
+  if (status !== "accepted") {
+    await updateDoc(requestRef, {
+      status,
+      updatedAt: serverTimestamp()
+    });
+    return;
+  }
+
+  await runTransaction(state.db, async (transaction) => {
+    const requestSnapshot = await transaction.get(requestRef);
+    if (!requestSnapshot.exists()) throw new Error("找不到這筆邀請。");
+    const request = requestSnapshot.data();
+    if (request.recipientId !== state.user.uid || request.status !== "pending") {
+      throw new Error("這筆邀請目前無法接受。");
+    }
+
+    const senderPairRef = doc(state.db, "pairings", request.senderId);
+    const recipientPairRef = doc(state.db, "pairings", request.recipientId);
+    const senderPairSnapshot = await transaction.get(senderPairRef);
+    const recipientPairSnapshot = await transaction.get(recipientPairRef);
+    if (senderPairSnapshot.exists() || recipientPairSnapshot.exists()) {
+      throw new Error("其中一方已經配對成功，請重新整理頁面。");
+    }
+
+    const now = serverTimestamp();
+    transaction.update(requestRef, { status: "accepted", updatedAt: now });
+    transaction.set(senderPairRef, {
+      userId: request.senderId,
+      partnerId: request.recipientId,
+      requestId,
+      createdAt: now,
+      updatedAt: now
+    });
+    transaction.set(recipientPairRef, {
+      userId: request.recipientId,
+      partnerId: request.senderId,
+      requestId,
+      createdAt: now,
+      updatedAt: now
+    });
   });
 }
 
 async function unmatchFirebaseRequest(requestId) {
-  await updateDoc(doc(state.db, "requests", requestId), {
-    status: "unmatched",
-    updatedAt: serverTimestamp()
+  const requestRef = doc(state.db, "requests", requestId);
+  await runTransaction(state.db, async (transaction) => {
+    const requestSnapshot = await transaction.get(requestRef);
+    if (!requestSnapshot.exists()) throw new Error("找不到這筆配對。");
+    const request = requestSnapshot.data();
+    if (
+      request.status !== "accepted" ||
+      (request.senderId !== state.user.uid && request.recipientId !== state.user.uid)
+    ) {
+      throw new Error("這筆配對目前無法解除。");
+    }
+
+    const senderPairRef = doc(state.db, "pairings", request.senderId);
+    const recipientPairRef = doc(state.db, "pairings", request.recipientId);
+    const senderPairSnapshot = await transaction.get(senderPairRef);
+    const recipientPairSnapshot = await transaction.get(recipientPairRef);
+    transaction.update(requestRef, {
+      status: "unmatched",
+      updatedAt: serverTimestamp()
+    });
+    if (senderPairSnapshot.exists()) transaction.delete(senderPairRef);
+    if (recipientPairSnapshot.exists()) transaction.delete(recipientPairRef);
   });
 }
 
@@ -466,7 +631,7 @@ function renderProfiles() {
   const department = elements.departmentFilter.value;
   const interest = elements.interestFilter.value;
   const blockMessage = sendBlockMessage();
-  const inviteLabel = state.requests.some((request) => request.status === "accepted")
+  const inviteLabel = isUserPaired(state.user.uid) || state.requests.some((request) => request.status === "accepted")
     ? "已配對，無法再邀請"
     : "等待目前邀請回覆";
 
@@ -481,19 +646,22 @@ function renderProfiles() {
   });
 
   elements.profileGrid.innerHTML = profiles
-    .map(
-      (profile) => `
+    .map((profile) => {
+      const profilePaired = isUserPaired(profile.id);
+      const cardBlocked = profilePaired || Boolean(blockMessage);
+      const buttonLabel = profilePaired ? "對方已配對" : blockMessage ? inviteLabel : "提出邀請";
+      return `
         <article class="match-card">
-          <div class="match-card-top"><span>NTPU PROM CARD</span><span>✦</span></div>
+          <div class="match-card-top"><span>NTPU PROM CARD</span><span>${profilePaired ? "已配對" : "✦"}</span></div>
           <h3>${escapeHtml(profile.nickname)}</h3>
           <p class="department">${escapeHtml(profile.department)}</p>
           <p class="intro">${escapeHtml(profile.intro)}</p>
           <div class="match-chips">${(profile.interests || [])
             .map((item) => `<span class="match-chip">${escapeHtml(item)}</span>`)
             .join("")}</div>
-          <button class="button" type="button" data-invite="${profile.id}"${blockMessage ? " disabled" : ""}>${blockMessage ? inviteLabel : "提出邀請"}</button>
-        </article>`
-    )
+          <button class="button" type="button" data-invite="${profile.id}"${cardBlocked ? " disabled" : ""}>${buttonLabel}</button>
+        </article>`;
+    })
     .join("");
 
   elements.empty.hidden = profiles.length > 0;
@@ -517,20 +685,29 @@ function renderRequests() {
       const incoming = request.recipientId === state.user.uid;
       const otherId = incoming ? request.senderId : request.recipientId;
       const direction = incoming ? "收到來自" : "你邀請了";
-      const actions =
-        incoming && request.status === "pending"
-          ? `<div class="request-actions">
-               <button class="button" type="button" data-request-action="accepted" data-request-id="${request.id}">接受</button>
-               <button class="match-secondary" type="button" data-request-action="rejected" data-request-id="${request.id}">婉拒</button>
-             </div>`
-          : `<span class="request-status">${formatStatus(request.status)}</span>`;
+      let displayStatus = formatStatus(request.status);
+      let actions = "";
+
+      if (request.status === "pending" && incoming) {
+        const blockMessage = acceptanceBlockMessage(request.id);
+        if (blockMessage) displayStatus = isUserPaired(request.senderId) ? "對方已配對" : "目前無法接受";
+        actions = `<div class="request-actions">
+          ${blockMessage ? "" : `<button class="button" type="button" data-request-action="accepted" data-request-id="${request.id}">接受</button>`}
+          <button class="match-secondary" type="button" data-request-action="rejected" data-request-id="${request.id}">婉拒</button>
+        </div>`;
+      } else if (request.status === "pending" && !incoming) {
+        if (isUserPaired(request.recipientId)) displayStatus = "對方已配對";
+        actions = `<div class="request-actions">
+          <button class="match-secondary" type="button" data-request-action="withdrawn" data-request-id="${request.id}">解除邀請</button>
+        </div>`;
+      }
 
       return `
         <article class="request-card">
           <div>
             <h4>${direction}「${escapeHtml(profileName(otherId))}」</h4>
             <p>${request.message ? escapeHtml(request.message) : "沒有附加訊息"}</p>
-            <span class="request-status">${incoming ? "收到的邀請" : "送出的邀請"} · ${formatStatus(request.status)}</span>
+            <span class="request-status">${incoming ? "收到的邀請" : "送出的邀請"} · ${displayStatus}</span>
           </div>
           ${actions}
         </article>`;
@@ -608,6 +785,7 @@ function leaveApp() {
   state.profile = null;
   state.profiles = [];
   state.requests = [];
+  state.pairings = {};
   elements.app.hidden = true;
   elements.logout.hidden = true;
   elements.login.hidden = false;
@@ -728,6 +906,10 @@ elements.profileGrid.addEventListener("click", (event) => {
   }
   const profile = state.profiles.find((item) => item.id === button.dataset.invite);
   if (!profile) return;
+  if (isUserPaired(profile.id)) {
+    setStatus("這位同學已經配對成功，請選擇其他同學。", "warning");
+    return;
+  }
   state.selectedRecipientId = profile.id;
   elements.dialogName.textContent = `邀請「${profile.nickname}」一起參加`;
   elements.dialogMessage.value = "";
@@ -743,6 +925,9 @@ elements.sendRequest.addEventListener("click", async () => {
   try {
     const blockMessage = sendBlockMessage();
     if (blockMessage) throw new Error(blockMessage);
+    if (isUserPaired(state.selectedRecipientId)) {
+      throw new Error("這位同學已經配對成功，請重新選擇。");
+    }
     elements.sendRequest.disabled = true;
     await dataSource.sendRequest(
       state.selectedRecipientId,
@@ -761,6 +946,10 @@ elements.sendRequest.addEventListener("click", async () => {
 elements.requestList.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-request-action]");
   if (!button) return;
+  if (
+    button.dataset.requestAction === "withdrawn" &&
+    !window.confirm("確定要解除這筆邀請嗎？解除後就能邀請其他同學。")
+  ) return;
   try {
     if (button.dataset.requestAction === "accepted") {
       const blockMessage = acceptanceBlockMessage(button.dataset.requestId);

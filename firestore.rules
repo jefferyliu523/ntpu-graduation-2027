@@ -57,6 +57,8 @@ service cloud.firestore {
       allow create: if isNtpuAccount()
         && request.resource.data.senderId == request.auth.uid
         && request.resource.data.recipientId != request.auth.uid
+        && !exists(/databases/$(database)/documents/pairings/$(request.resource.data.senderId))
+        && !exists(/databases/$(database)/documents/pairings/$(request.resource.data.recipientId))
         && requestId == request.resource.data.senderId + '_' + request.resource.data.recipientId
         && request.resource.data.status == 'pending'
         && request.resource.data.keys().hasOnly([
@@ -72,7 +74,18 @@ service cloud.firestore {
             resource.data.recipientId == request.auth.uid
             && resource.data.status == 'pending'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-            && request.resource.data.status in ['accepted', 'rejected']
+            && (
+              request.resource.data.status == 'rejected'
+              || (
+                request.resource.data.status == 'accepted'
+                && existsAfter(/databases/$(database)/documents/pairings/$(resource.data.senderId))
+                && getAfter(/databases/$(database)/documents/pairings/$(resource.data.senderId)).data.partnerId
+                  == resource.data.recipientId
+                && existsAfter(/databases/$(database)/documents/pairings/$(resource.data.recipientId))
+                && getAfter(/databases/$(database)/documents/pairings/$(resource.data.recipientId)).data.partnerId
+                  == resource.data.senderId
+              )
+            )
           )
           // 配對中的任何一方都能解除配對。
           || (
@@ -81,11 +94,22 @@ service cloud.firestore {
             && resource.data.status == 'accepted'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
             && request.resource.data.status == 'unmatched'
+            && !existsAfter(/databases/$(database)/documents/pairings/$(resource.data.senderId))
+            && !existsAfter(/databases/$(database)/documents/pairings/$(resource.data.recipientId))
           )
-          // 被拒絕或解除配對後，原送出者可以重新提出邀請。
+          // 送出者可以解除等待中的邀請。
           || (
             resource.data.senderId == request.auth.uid
-            && resource.data.status in ['rejected', 'unmatched']
+            && resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && request.resource.data.status == 'withdrawn'
+          )
+          // 被拒絕、解除邀請或解除配對後，原送出者可以重新提出邀請。
+          || (
+            resource.data.senderId == request.auth.uid
+            && resource.data.status in ['rejected', 'withdrawn', 'unmatched']
+            && !exists(/databases/$(database)/documents/pairings/$(resource.data.senderId))
+            && !exists(/databases/$(database)/documents/pairings/$(resource.data.recipientId))
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'status', 'message', 'updatedAt'
             ])
@@ -95,6 +119,73 @@ service cloud.firestore {
 
       // 保留邀請紀錄；等待中的邀請必須由收件者接受或拒絕。
       allow delete: if false;
+    }
+
+    match /pairings/{uid} {
+      // 配對狀態可見，但只包含使用者 ID，不包含聯絡方式。
+      allow read: if isNtpuAccount();
+
+      // 接受邀請時，必須在同一筆交易中為雙方建立互相對應的配對狀態。
+      allow create: if isNtpuAccount()
+        && request.resource.data.keys().hasAll([
+          'userId', 'partnerId', 'requestId', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'userId', 'partnerId', 'requestId', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.userId == uid
+        && request.resource.data.partnerId != uid
+        && existsAfter(
+          /databases/$(database)/documents/requests/$(request.resource.data.requestId)
+        )
+        && getAfter(
+          /databases/$(database)/documents/requests/$(request.resource.data.requestId)
+        ).data.status == 'accepted'
+        && (
+          getAfter(
+            /databases/$(database)/documents/requests/$(request.resource.data.requestId)
+          ).data.senderId == request.auth.uid
+          || getAfter(
+            /databases/$(database)/documents/requests/$(request.resource.data.requestId)
+          ).data.recipientId == request.auth.uid
+        )
+        && (
+          (
+            getAfter(
+              /databases/$(database)/documents/requests/$(request.resource.data.requestId)
+            ).data.senderId == uid
+            && getAfter(
+              /databases/$(database)/documents/requests/$(request.resource.data.requestId)
+            ).data.recipientId == request.resource.data.partnerId
+          )
+          || (
+            getAfter(
+              /databases/$(database)/documents/requests/$(request.resource.data.requestId)
+            ).data.recipientId == uid
+            && getAfter(
+              /databases/$(database)/documents/requests/$(request.resource.data.requestId)
+            ).data.senderId == request.resource.data.partnerId
+          )
+        )
+        && existsAfter(
+          /databases/$(database)/documents/pairings/$(request.resource.data.partnerId)
+        )
+        && getAfter(
+          /databases/$(database)/documents/pairings/$(request.resource.data.partnerId)
+        ).data.partnerId == uid
+        && getAfter(
+          /databases/$(database)/documents/pairings/$(request.resource.data.partnerId)
+        ).data.requestId == request.resource.data.requestId;
+
+      allow update: if false;
+
+      // 解除配對時，必須同時把邀請狀態改成 unmatched 並刪除雙方狀態。
+      allow delete: if isNtpuAccount()
+        && (request.auth.uid == uid || request.auth.uid == resource.data.partnerId)
+        && existsAfter(/databases/$(database)/documents/requests/$(resource.data.requestId))
+        && getAfter(
+          /databases/$(database)/documents/requests/$(resource.data.requestId)
+        ).data.status == 'unmatched';
     }
 
     match /{document=**} {
