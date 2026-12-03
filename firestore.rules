@@ -63,18 +63,38 @@ service cloud.firestore {
           'senderId', 'recipientId', 'status', 'message', 'createdAt', 'updatedAt'
         ]);
 
-      // 只有收到邀請的人能接受或拒絕，而且不能偷改邀請雙方。
       allow update: if isNtpuAccount()
-        && resource.data.recipientId == request.auth.uid
         && request.resource.data.senderId == resource.data.senderId
         && request.resource.data.recipientId == resource.data.recipientId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-        && request.resource.data.status in ['accepted', 'rejected'];
+        && (
+          // 只有收到邀請的人能接受或拒絕等待中的邀請。
+          (
+            resource.data.recipientId == request.auth.uid
+            && resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && request.resource.data.status in ['accepted', 'rejected']
+          )
+          // 配對中的任何一方都能解除配對。
+          || (
+            (resource.data.senderId == request.auth.uid
+              || resource.data.recipientId == request.auth.uid)
+            && resource.data.status == 'accepted'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && request.resource.data.status == 'unmatched'
+          )
+          // 被拒絕或解除配對後，原送出者可以重新提出邀請。
+          || (
+            resource.data.senderId == request.auth.uid
+            && resource.data.status in ['rejected', 'unmatched']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'message', 'updatedAt'
+            ])
+            && request.resource.data.status == 'pending'
+          )
+        );
 
-      // 送出者可以在尚未處理前取消邀請。
-      allow delete: if isNtpuAccount()
-        && resource.data.senderId == request.auth.uid
-        && resource.data.status == 'pending';
+      // 保留邀請紀錄；等待中的邀請必須由收件者接受或拒絕。
+      allow delete: if false;
     }
 
     match /{document=**} {

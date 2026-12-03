@@ -304,6 +304,10 @@
 }
 
 .match-card button { width: 100%; }
+.match-card button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
 
 .match-empty {
   border: 1px dashed #111;
@@ -424,6 +428,8 @@
 }
 .contact-reveal span { display: block; font-size: .75rem; font-weight: 800; }
 .contact-reveal strong { display: block; margin-top: 6px; word-break: break-word; }
+.success-actions { display: grid; gap: 10px; }
+.unmatch-button { white-space: nowrap; }
 
 .match-dialog {
   width: min(560px, calc(100vw - 34px));

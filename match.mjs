@@ -163,8 +163,44 @@ function formatStatus(status) {
   return {
     pending: "等待回覆",
     accepted: "已接受",
-    rejected: "已婉拒"
+    rejected: "已婉拒",
+    unmatched: "已解除配對"
   }[status] || status;
+}
+
+function sendBlockMessage() {
+  if (state.requests.some((request) => request.status === "accepted")) {
+    return "你已經配對成功；如需邀請其他人，請先解除目前的配對。";
+  }
+  if (
+    state.requests.some(
+      (request) => request.senderId === state.user.uid && request.status === "pending"
+    )
+  ) {
+    return "一次只能送出一個邀請，請等待對方接受或拒絕。";
+  }
+  return "";
+}
+
+function acceptanceBlockMessage(requestId) {
+  if (
+    state.requests.some(
+      (request) => request.id !== requestId && request.status === "accepted"
+    )
+  ) {
+    return "你已經有配對成功的舞伴，不能再接受其他邀請。";
+  }
+  if (
+    state.requests.some(
+      (request) =>
+        request.id !== requestId &&
+        request.senderId === state.user.uid &&
+        request.status === "pending"
+    )
+  ) {
+    return "你已有一個送出的邀請正在等待回覆，需等對方拒絕後才能接受其他邀請。";
+  }
+  return "";
 }
 
 function currentUserLabel() {
@@ -199,19 +235,26 @@ async function saveDemoProfile(profile, contact) {
 async function sendDemoRequest(recipientId, message) {
   const data = getDemoData();
   const id = `${state.user.uid}_${recipientId}`;
-  if (data.requests.some((request) => request.id === id)) {
+  const existing = data.requests.find((request) => request.id === id);
+  if (existing && !["rejected", "unmatched"].includes(existing.status)) {
     throw new Error("你已經邀請過這位同學。");
   }
 
-  data.requests.push({
-    id,
-    senderId: state.user.uid,
-    recipientId,
-    status: "pending",
-    message,
-    createdAt: timestampValue(),
-    updatedAt: timestampValue()
-  });
+  if (existing) {
+    existing.status = "pending";
+    existing.message = message;
+    existing.updatedAt = timestampValue();
+  } else {
+    data.requests.push({
+      id,
+      senderId: state.user.uid,
+      recipientId,
+      status: "pending",
+      message,
+      createdAt: timestampValue(),
+      updatedAt: timestampValue()
+    });
+  }
   saveDemoData(data);
 }
 
@@ -222,6 +265,21 @@ async function respondDemoRequest(requestId, status) {
     throw new Error("只有收到邀請的人可以回覆。");
   }
   request.status = status;
+  request.updatedAt = timestampValue();
+  saveDemoData(data);
+}
+
+async function unmatchDemoRequest(requestId) {
+  const data = getDemoData();
+  const request = data.requests.find((item) => item.id === requestId);
+  if (
+    !request ||
+    request.status !== "accepted" ||
+    (request.senderId !== state.user.uid && request.recipientId !== state.user.uid)
+  ) {
+    throw new Error("這筆配對目前無法解除。");
+  }
+  request.status = "unmatched";
   request.updatedAt = timestampValue();
   saveDemoData(data);
 }
@@ -289,9 +347,18 @@ async function saveFirebaseProfile(profile, contact) {
 async function sendFirebaseRequest(recipientId, message) {
   const requestId = `${state.user.uid}_${recipientId}`;
   const requestRef = doc(state.db, "requests", requestId);
-  const existing = state.requests.some((request) => request.id === requestId);
-  if (existing) {
+  const existing = state.requests.find((request) => request.id === requestId);
+  if (existing && !["rejected", "unmatched"].includes(existing.status)) {
     throw new Error("你已經邀請過這位同學。");
+  }
+
+  if (existing) {
+    await updateDoc(requestRef, {
+      status: "pending",
+      message,
+      updatedAt: serverTimestamp()
+    });
+    return;
   }
 
   await setDoc(requestRef, {
@@ -311,6 +378,13 @@ async function respondFirebaseRequest(requestId, status) {
   });
 }
 
+async function unmatchFirebaseRequest(requestId) {
+  await updateDoc(doc(state.db, "requests", requestId), {
+    status: "unmatched",
+    updatedAt: serverTimestamp()
+  });
+}
+
 async function getFirebaseContact(uid) {
   const snapshot = await getDoc(doc(state.db, "contacts", uid));
   return snapshot.exists() ? snapshot.data() : null;
@@ -324,6 +398,8 @@ const dataSource = {
     demoMode ? sendDemoRequest(recipientId, message) : sendFirebaseRequest(recipientId, message),
   respondRequest: (requestId, status) =>
     demoMode ? respondDemoRequest(requestId, status) : respondFirebaseRequest(requestId, status),
+  unmatch: (requestId) =>
+    demoMode ? unmatchDemoRequest(requestId) : unmatchFirebaseRequest(requestId),
   getContact: (uid) => (demoMode ? getDemoContact(uid) : getFirebaseContact(uid))
 };
 
@@ -389,6 +465,10 @@ function renderProfiles() {
   const keyword = elements.search.value.trim().toLowerCase();
   const department = elements.departmentFilter.value;
   const interest = elements.interestFilter.value;
+  const blockMessage = sendBlockMessage();
+  const inviteLabel = state.requests.some((request) => request.status === "accepted")
+    ? "已配對，無法再邀請"
+    : "等待目前邀請回覆";
 
   const profiles = state.profiles.filter((profile) => {
     if (!profile.active || profile.id === state.user.uid) return false;
@@ -411,7 +491,7 @@ function renderProfiles() {
           <div class="match-chips">${(profile.interests || [])
             .map((item) => `<span class="match-chip">${escapeHtml(item)}</span>`)
             .join("")}</div>
-          <button class="button" type="button" data-invite="${profile.id}">提出邀請</button>
+          <button class="button" type="button" data-invite="${profile.id}"${blockMessage ? " disabled" : ""}>${blockMessage ? inviteLabel : "提出邀請"}</button>
         </article>`
     )
     .join("");
@@ -478,9 +558,12 @@ async function renderMatches() {
             <h4>你和「${escapeHtml(profileName(otherId))}」配對成功！</h4>
             <p>請尊重彼此的界線；若對方表示不方便，請停止聯絡。</p>
           </div>
-          <div class="contact-reveal">
-            <span>${contact ? escapeHtml(contact.type) : "聯絡方式尚未填寫"}</span>
-            <strong>${contact ? escapeHtml(contact.value) : "請稍後再確認"}</strong>
+          <div class="success-actions">
+            <div class="contact-reveal">
+              <span>${contact ? escapeHtml(contact.type) : "聯絡方式尚未填寫"}</span>
+              <strong>${contact ? escapeHtml(contact.value) : "請稍後再確認"}</strong>
+            </div>
+            <button class="match-secondary unmatch-button" type="button" data-unmatch="${request.id}">解除配對</button>
           </div>
         </article>`;
     })
@@ -638,6 +721,11 @@ elements.profileForm.addEventListener("submit", async (event) => {
 elements.profileGrid.addEventListener("click", (event) => {
   const button = event.target.closest("[data-invite]");
   if (!button) return;
+  const blockMessage = sendBlockMessage();
+  if (blockMessage) {
+    setStatus(blockMessage, "warning");
+    return;
+  }
   const profile = state.profiles.find((item) => item.id === button.dataset.invite);
   if (!profile) return;
   state.selectedRecipientId = profile.id;
@@ -653,6 +741,8 @@ $$("[data-close-match-dialog]").forEach((button) => {
 elements.sendRequest.addEventListener("click", async () => {
   if (!state.selectedRecipientId) return;
   try {
+    const blockMessage = sendBlockMessage();
+    if (blockMessage) throw new Error(blockMessage);
     elements.sendRequest.disabled = true;
     await dataSource.sendRequest(
       state.selectedRecipientId,
@@ -672,12 +762,33 @@ elements.requestList.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-request-action]");
   if (!button) return;
   try {
+    if (button.dataset.requestAction === "accepted") {
+      const blockMessage = acceptanceBlockMessage(button.dataset.requestId);
+      if (blockMessage) throw new Error(blockMessage);
+    }
     button.disabled = true;
     await dataSource.respondRequest(button.dataset.requestId, button.dataset.requestAction);
     await refresh();
     if (button.dataset.requestAction === "accepted") switchTab("matches");
   } catch (error) {
     setStatus(error.message || "回覆邀請失敗。", "error");
+  }
+});
+
+elements.successList.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-unmatch]");
+  if (!button) return;
+  if (!window.confirm("確定要解除這組配對嗎？解除後雙方將無法再查看彼此的聯絡方式。")) return;
+
+  try {
+    button.disabled = true;
+    await dataSource.unmatch(button.dataset.unmatch);
+    await refresh();
+    switchTab("browse");
+    setStatus("配對已解除，你現在可以重新邀請其他同學。", "success");
+  } catch (error) {
+    button.disabled = false;
+    setStatus(error.message || "解除配對失敗。", "error");
   }
 });
 
