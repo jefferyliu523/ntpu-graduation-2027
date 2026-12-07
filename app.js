@@ -14,6 +14,18 @@ const content = window.PROM_CONTENT || {};
 document.querySelectorAll('[data-content]').forEach(element => {
   if (content[element.dataset.content]) element.textContent = content[element.dataset.content];
 });
+document.querySelectorAll('[data-purchase-link]').forEach(link => {
+  if (content.purchaseUrl) {
+    link.href = content.purchaseUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.removeAttribute('aria-disabled');
+  } else {
+    link.removeAttribute('href');
+    link.setAttribute('aria-disabled', 'true');
+    link.addEventListener('click', event => event.preventDefault());
+  }
+});
 const dialog = document.querySelector('#product-dialog');
 if (dialog) {
   document.querySelectorAll('[data-product]').forEach(button => button.addEventListener('click', () => {

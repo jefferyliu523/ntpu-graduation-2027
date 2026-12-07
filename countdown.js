@@ -1,7 +1,7 @@
 (() => {
   const mount = document.querySelector('[data-countdown]');
   const countdowns = window.PROM_CONTENT?.countdowns;
-  if (!mount || !Array.isArray(countdowns) || countdowns.length < 2) return;
+  if (!mount || !Array.isArray(countdowns) || countdowns.length < 1) return;
 
   const units = [
     ['days', '天'],
@@ -13,10 +13,10 @@
   mount.innerHTML = `
     <div class="countdown-heading">
       <div>
-        <p class="eyebrow">COUNTING DOWN TO GOODBYE</p>
-        <h2>離校之前，<br>還有兩個日子值得倒數。</h2>
+        <p class="eyebrow">COUNTING DOWN TO ONE LAST DANCE</p>
+        <h2>最後一支舞，<br>正在向我們靠近。</h2>
       </div>
-      <p>把最後一次下課、最後一張合照，<br>和最後一支舞，都好好記住。</p>
+      <p>穿上最喜歡的樣子，帶著最熟悉的人，<br>一起赴畢業前最盛大的約。</p>
     </div>
     <div class="countdown-grid">
       ${countdowns.map((item) => `
@@ -32,7 +32,7 @@
         </article>
       `).join('')}
     </div>
-    <p class="countdown-caption">THE LAST DANCE → GRADUATION DAY · 青春的最後兩個倒數</p>
+    <p class="countdown-caption">MAY 28, 2027 · 青春散場以前，再一起跳最後一支舞</p>
   `;
 
   const format = new Intl.NumberFormat('zh-TW', { minimumIntegerDigits: 2 });

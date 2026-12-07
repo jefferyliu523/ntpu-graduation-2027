@@ -11,15 +11,9 @@ window.PROM_CONTENT = {
       title: '距離畢業舞會',
       dateLabel: '2027.05.28',
       target: '2027-05-28T00:00:00+08:00'
-    },
-    {
-      key: 'graduation',
-      eyebrow: 'THE FINAL GOODBYE',
-      title: '距離畢業典禮',
-      dateLabel: '2027.05.29',
-      target: '2027-05-29T00:00:00+08:00'
     }
   ],
+  purchaseUrl: '',
   registration: '報名尚未開放。正式日期、票價與報名連結將由主辦單位確認後更新於此。',
   products: {
     cupSleeve: { title: 'Happy Graduation 杯套', description: '米白色布面杯套搭配長提把，印有 Happy Graduation 2027 與畢業角色圖案。' },
