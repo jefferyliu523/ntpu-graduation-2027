@@ -322,25 +322,29 @@ header .nav-ticket[aria-current="page"] {
 }
 
 @media (max-width: 650px) {
-  header { position: relative; flex-wrap: wrap; align-items: flex-start; padding-right: 118px; }
+  header { position: relative; flex-wrap: wrap; align-items: flex-start; padding-right: 6%; }
 
   header nav {
     order: 2;
     width: 100%;
-    display: flex;
-    overflow-x: auto;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+    gap: 5px;
     padding: 8px 0 2px;
-    scrollbar-width: thin;
   }
 
-  header nav a,
-  header nav a:not(.registration-link),
-  header .registration-link {
-    display: inline-flex;
-    flex: 0 0 auto;
-    padding: 10px 12px;
+  header nav a:not(.registration-link) {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 3px;
     border: 1px solid #111;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
   }
 
   header nav a[aria-current="page"] {
@@ -349,6 +353,8 @@ header .nav-ticket[aria-current="page"] {
   }
 
   header .registration-link {
+    display: inline-flex;
+    padding: 10px 12px;
     position: absolute;
     top: 18px;
     right: 6%;
