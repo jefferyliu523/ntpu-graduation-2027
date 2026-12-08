@@ -731,8 +731,8 @@ function fillProfileForm() {
   elements.saveProfile.disabled = editUsed;
   elements.saveProfile.textContent = editUsed ? "修改機會已用完" : "使用唯一一次修改機會";
   elements.editLimit.textContent = editUsed
-    ? "你已使用唯一一次完整修改機會。仍可在上方隨時暫停或重新公開卡片。"
-    : "你還有一次完整修改機會；送出後將無法再修改文字與聯絡方式。";
+    ? "你已使用唯一一次修改機會。仍可在上方隨時暫停或重新公開卡片。"
+    : "你還有一次修改機會；送出後將無法再修改文字與聯絡方式。";
   elements.introCount.textContent = String(form.intro.value.length);
 }
 
