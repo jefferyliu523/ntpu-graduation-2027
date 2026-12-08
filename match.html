@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#79d8d5">
   <meta name="description" content="NTPU 2027 畢業舞會校內舞伴配對專區。"><title>找舞伴｜THE LAST DANCE</title>
   <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="match.css"><link rel="stylesheet" href="pages.css?v=20261207b">
-  <script src="content.js?v=20261207" defer></script><script src="countdown.js?v=20261207" defer></script><script src="app.js?v=20261207" defer></script><script type="module" src="match.mjs"></script>
+  <script src="content.js?v=20261207" defer></script><script src="countdown.js?v=20261207" defer></script><script src="app.js?v=20261207" defer></script><script type="module" src="match.mjs?v=20261208"></script>
 </head>
 <body class="match-page">
   <a class="skip" href="#main">跳至主要內容</a><div class="announcement">FIND YOUR PROM PARTNER · 找到一起赴約的人</div>
@@ -23,7 +23,7 @@
         <div class="match-userbar"><p>目前身分：<strong id="match-user-name">尚未登入</strong><small id="match-user-email"></small></p><div class="match-user-actions"><button id="match-share-profile" class="match-secondary" type="button" hidden>分享我的卡片</button><button id="match-edit-profile" class="match-secondary" type="button">編輯我的卡片</button></div></div>
         <div class="match-tabs" role="tablist" aria-label="舞伴配對功能"><button type="button" role="tab" aria-selected="true" data-match-tab="browse">尋找舞伴</button><button type="button" role="tab" aria-selected="false" data-match-tab="profile">我的資料</button><button type="button" role="tab" aria-selected="false" data-match-tab="inbox">邀請匣 <span id="match-inbox-count"></span></button><button type="button" role="tab" aria-selected="false" data-match-tab="matches">配對成功</button></div>
 
-        <section id="match-panel-browse" class="match-panel" data-match-panel="browse"><div class="match-filters"><label>搜尋暱稱或興趣<input id="match-search" type="search" placeholder="例如：電影、攝影、音樂"></label><label>系所<select id="match-department-filter"><option value="">全部系所</option></select></label><label>想一起做的事<select id="match-interest-filter"><option value="">全部興趣</option><option>一起跳舞</option><option>一起拍照</option><option>結伴入場</option><option>認識新朋友</option></select></label></div><div id="match-profile-grid" class="match-profile-grid" aria-live="polite"></div><p id="match-empty" class="match-empty" hidden>目前沒有符合條件的舞伴卡片。</p></section>
+        <section id="match-panel-browse" class="match-panel" data-match-panel="browse"><div class="match-filters"><label>搜尋暱稱或興趣<input id="match-search" type="search" placeholder="例如：電影、攝影、音樂"></label><label>系所<select id="match-department-filter"><option value="">全部系所</option></select></label><label>想一起做的事<select id="match-interest-filter"><option value="">全部興趣</option><option>一起跳舞</option><option>一起拍照</option><option>結伴入場</option><option>認識新朋友</option></select></label></div><div id="match-profile-grid" class="match-profile-grid" aria-live="polite"></div><p id="match-empty" class="match-empty" hidden>目前載入的卡片中沒有符合條件的結果。</p><div class="match-form-actions"><button id="match-load-more" class="match-secondary" type="button" hidden>載入更多舞伴卡片</button><span id="match-load-note" class="share-note"></span></div></section>
 
         <section id="match-panel-profile" class="match-panel" data-match-panel="profile" hidden>
           <form id="match-profile-form" class="match-profile-form">

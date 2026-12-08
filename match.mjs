@@ -10,13 +10,16 @@ import {
 import {
   collection,
   doc,
+  documentId,
   getDoc,
   getDocs,
   getFirestore,
+  limit,
   query,
   runTransaction,
   serverTimestamp,
   setDoc,
+  startAfter,
   updateDoc,
   where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -25,6 +28,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const configured = !firebaseConfig.apiKey.startsWith("REPLACE_");
 const demoMode = matchSettings.demoMode || !configured;
+const PROFILE_PAGE_SIZE = 12;
 
 const elements = {
   status: $("#match-status"),
@@ -40,6 +44,8 @@ const elements = {
   profileForm: $("#match-profile-form"),
   profileGrid: $("#match-profile-grid"),
   empty: $("#match-empty"),
+  loadMore: $("#match-load-more"),
+  loadNote: $("#match-load-note"),
   departmentFilter: $("#match-department-filter"),
   interestFilter: $("#match-interest-filter"),
   search: $("#match-search"),
@@ -64,6 +70,9 @@ const state = {
   profiles: [],
   requests: [],
   pairings: {},
+  profileCursor: null,
+  hasMoreProfiles: false,
+  loadingMoreProfiles: false,
   selectedRecipientId: null,
   auth: null,
   db: null
@@ -240,6 +249,8 @@ async function loadDemoData() {
   const data = getDemoData();
   state.profiles = data.profiles;
   state.profile = data.profiles.find((profile) => profile.id === state.user.uid) || null;
+  state.profileCursor = null;
+  state.hasMoreProfiles = false;
   state.requests = data.requests.filter(
     (request) => request.senderId === state.user.uid || request.recipientId === state.user.uid
   );
@@ -339,26 +350,83 @@ async function getDemoContact(uid) {
   return accepted ? data.contacts[uid] || null : null;
 }
 
-async function loadFirebaseData() {
-  const profileSnapshot = await getDocs(collection(state.db, "profiles"));
-  state.profiles = profileSnapshot.docs
-    .map((item) => ({ id: item.id, ...item.data() }))
-    .filter((profile) => profile.active || profile.id === state.user.uid);
-  state.profile = state.profiles.find((profile) => profile.id === state.user.uid) || null;
+function mergeProfiles(profiles) {
+  const merged = new Map(state.profiles.map((profile) => [profile.id, profile]));
+  profiles.forEach((profile) => merged.set(profile.id, profile));
+  state.profiles = [...merged.values()];
+}
 
-  const incoming = await getDocs(
-    query(collection(state.db, "requests"), where("recipientId", "==", state.user.uid))
-  );
-  const outgoing = await getDocs(
-    query(collection(state.db, "requests"), where("senderId", "==", state.user.uid))
-  );
+function profileFromSnapshot(snapshot) {
+  return { id: snapshot.id, ...snapshot.data() };
+}
+
+function chunkIds(ids, size = 30) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const chunks = [];
+  for (let index = 0; index < unique.length; index += size) {
+    chunks.push(unique.slice(index, index + size));
+  }
+  return chunks;
+}
+
+async function loadProfilesByIds(ids) {
+  const missingIds = ids.filter((uid) => uid && !state.profiles.some((profile) => profile.id === uid));
+  for (const idChunk of chunkIds(missingIds)) {
+    const snapshot = await getDocs(
+      query(collection(state.db, "profiles"), where(documentId(), "in", idChunk))
+    );
+    mergeProfiles(snapshot.docs.map(profileFromSnapshot));
+  }
+}
+
+async function loadFirebaseProfilePage({ reset = false } = {}) {
+  if (reset) {
+    state.profileCursor = null;
+    state.hasMoreProfiles = true;
+  }
+  if (!state.hasMoreProfiles) return [];
+
+  const constraints = [where("active", "==", true)];
+  if (state.profileCursor) constraints.push(startAfter(state.profileCursor));
+  constraints.push(limit(PROFILE_PAGE_SIZE));
+
+  const snapshot = await getDocs(query(collection(state.db, "profiles"), ...constraints));
+  const pageProfiles = snapshot.docs.map(profileFromSnapshot);
+  if (snapshot.docs.length) state.profileCursor = snapshot.docs[snapshot.docs.length - 1];
+  state.hasMoreProfiles = snapshot.docs.length === PROFILE_PAGE_SIZE;
+  mergeProfiles(pageProfiles);
+  return pageProfiles;
+}
+
+async function loadFirebaseData() {
+  state.profiles = [];
+  state.pairings = {};
+  state.profileCursor = null;
+  state.hasMoreProfiles = true;
+
+  const [ownProfile, incoming, outgoing] = await Promise.all([
+    getDoc(doc(state.db, "profiles", state.user.uid)),
+    getDocs(query(collection(state.db, "requests"), where("recipientId", "==", state.user.uid))),
+    getDocs(query(collection(state.db, "requests"), where("senderId", "==", state.user.uid)))
+  ]);
+
+  state.profile = ownProfile.exists() ? profileFromSnapshot(ownProfile) : null;
+  if (state.profile) mergeProfiles([state.profile]);
+
   const requests = [...incoming.docs, ...outgoing.docs].map((item) => ({
     id: item.id,
     ...item.data()
   }));
   state.requests = [...new Map(requests.map((item) => [item.id, item])).values()];
 
-  const pairingsReady = await loadFirebasePairings();
+  const pageProfiles = await loadFirebaseProfilePage({ reset: true });
+  const relatedProfileIds = state.requests.flatMap((request) => [request.senderId, request.recipientId]);
+  await loadProfilesByIds(relatedProfileIds);
+
+  const pairingsReady = await loadFirebasePairings(
+    [state.user.uid, ...pageProfiles.map((profile) => profile.id), ...relatedProfileIds],
+    { reset: true }
+  );
   const accepted = state.requests.find((request) => request.status === "accepted");
   if (
     pairingsReady &&
@@ -367,27 +435,43 @@ async function loadFirebaseData() {
   ) {
     try {
       await ensureFirebasePairing(accepted);
-      await loadFirebasePairings();
+      await loadFirebasePairings([accepted.senderId, accepted.recipientId]);
     } catch (error) {
       console.warn("無法補上既有配對狀態", error);
     }
   }
 }
 
-async function loadFirebasePairings() {
+async function loadFirebasePairings(ids, { reset = false } = {}) {
+  if (reset) state.pairings = {};
   try {
-    const snapshot = await getDocs(collection(state.db, "pairings"));
-    state.pairings = Object.fromEntries(
-      snapshot.docs.map((item) => [item.id, { id: item.id, ...item.data() }])
-    );
+    for (const idChunk of chunkIds(ids)) {
+      const snapshot = await getDocs(
+        query(collection(state.db, "pairings"), where(documentId(), "in", idChunk))
+      );
+      snapshot.docs.forEach((item) => {
+        state.pairings[item.id] = { id: item.id, ...item.data() };
+      });
+    }
     return true;
   } catch (error) {
     // 新規則發布前保留既有登入與瀏覽功能。
     if (error.code === "permission-denied") {
-      state.pairings = {};
+      if (reset) state.pairings = {};
       return false;
     }
     throw error;
+  }
+}
+
+async function loadMoreFirebaseProfiles() {
+  if (state.loadingMoreProfiles || !state.hasMoreProfiles) return;
+  state.loadingMoreProfiles = true;
+  try {
+    const pageProfiles = await loadFirebaseProfilePage();
+    await loadFirebasePairings(pageProfiles.map((profile) => profile.id));
+  } finally {
+    state.loadingMoreProfiles = false;
   }
 }
 
@@ -558,6 +642,7 @@ async function getFirebaseContact(uid) {
 
 const dataSource = {
   load: () => (demoMode ? loadDemoData() : loadFirebaseData()),
+  loadMoreProfiles: () => (demoMode ? Promise.resolve() : loadMoreFirebaseProfiles()),
   saveProfile: (profile, contact) =>
     demoMode ? saveDemoProfile(profile, contact) : saveFirebaseProfile(profile, contact),
   sendRequest: (recipientId, message) =>
@@ -794,6 +879,16 @@ function renderProfiles() {
     .join("");
 
   elements.empty.hidden = profiles.length > 0;
+  if (elements.loadMore) {
+    elements.loadMore.hidden = demoMode || !state.hasMoreProfiles;
+    elements.loadMore.disabled = state.loadingMoreProfiles;
+    elements.loadMore.textContent = state.loadingMoreProfiles ? "載入中…" : "載入更多舞伴卡片";
+  }
+  if (elements.loadNote) {
+    if (demoMode) elements.loadNote.textContent = "";
+    else if (state.hasMoreProfiles) elements.loadNote.textContent = "每次只載入 12 張卡片，以節省免費額度。";
+    else elements.loadNote.textContent = "已載入全部可公開的舞伴卡片。";
+  }
 }
 
 function renderRequests() {
@@ -916,6 +1011,9 @@ function leaveApp() {
   state.profiles = [];
   state.requests = [];
   state.pairings = {};
+  state.profileCursor = null;
+  state.hasMoreProfiles = false;
+  state.loadingMoreProfiles = false;
   elements.app.hidden = true;
   elements.logout.hidden = true;
   elements.login.hidden = false;
@@ -997,6 +1095,22 @@ elements.shareProfile?.addEventListener("click", async () => {
 [elements.search, elements.departmentFilter, elements.interestFilter].forEach((control) => {
   control.addEventListener("input", renderProfiles);
   control.addEventListener("change", renderProfiles);
+});
+
+elements.loadMore?.addEventListener("click", async () => {
+  if (state.loadingMoreProfiles || !state.hasMoreProfiles) return;
+  try {
+    elements.loadMore.disabled = true;
+    elements.loadMore.textContent = "載入中…";
+    await dataSource.loadMoreProfiles();
+    populateDepartmentFilter();
+    renderProfiles();
+    setStatus("已載入下一批舞伴卡片。", "success");
+  } catch (error) {
+    setStatus(error.message || "載入更多卡片失敗，請稍後再試。", "error");
+  } finally {
+    elements.loadMore.disabled = false;
+  }
 });
 
 elements.profileForm.elements.intro.addEventListener("input", (event) => {
