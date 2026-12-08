@@ -707,7 +707,7 @@ function fillProfileForm() {
     fields.forEach((field) => { field.disabled = false; });
     elements.saveProfile.disabled = false;
     elements.saveProfile.textContent = "儲存舞伴卡片";
-    elements.editLimit.textContent = "首次建立後仍可完整修改一次；公開狀態可隨時切換，不計入修改次數。";
+    elements.editLimit.textContent = "建立後仍可修改一次；公開狀態可隨時切換。";
     elements.introCount.textContent = "0";
     return;
   }
@@ -731,8 +731,8 @@ function fillProfileForm() {
   elements.saveProfile.disabled = editUsed;
   elements.saveProfile.textContent = editUsed ? "修改機會已用完" : "使用唯一一次修改機會";
   elements.editLimit.textContent = editUsed
-    ? "你已使用唯一一次修改機會。仍可在上方隨時暫停或重新公開卡片。"
-    : "你還有一次修改機會；送出後將無法再修改文字與聯絡方式。";
+    ? "修改機會已用完；仍可暫停或重新公開卡片。"
+    : "你還有一次修改機會；送出後無法再修改。";
   elements.introCount.textContent = String(form.intro.value.length);
 }
 

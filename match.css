@@ -345,6 +345,27 @@
   line-height: 1.55;
 }
 
+#match-edit-limit {
+  max-width: none;
+  padding: 10px 14px;
+  border: 1px solid #b36a00;
+  background: #fff0b8;
+  color: #743f00;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#match-save-profile:disabled,
+#match-save-profile:disabled:hover,
+#match-save-profile:disabled:focus-visible {
+  border-color: #111;
+  background: #111;
+  color: #fff;
+  cursor: default;
+  opacity: 1;
+}
+
 .match-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -464,6 +485,7 @@
   .match-userbar,
   .form-heading,
   .match-list-heading { align-items: flex-start; flex-direction: column; }
+  #match-edit-limit { white-space: normal; }
   .match-filters,
   .match-profile-grid,
   .match-form-grid { grid-template-columns: 1fr; }
