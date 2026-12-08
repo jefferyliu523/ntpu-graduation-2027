@@ -40,14 +40,16 @@ const elements = {
   userName: $("#match-user-name"),
   userEmail: $("#match-user-email"),
   editProfile: $("#match-edit-profile"),
+  toggleProfile: $("#match-toggle-profile"),
   shareProfile: $("#match-share-profile"),
+  saveProfile: $("#match-save-profile"),
+  editLimit: $("#match-edit-limit"),
   profileForm: $("#match-profile-form"),
   profileGrid: $("#match-profile-grid"),
   empty: $("#match-empty"),
   loadMore: $("#match-load-more"),
   loadNote: $("#match-load-note"),
   departmentFilter: $("#match-department-filter"),
-  interestFilter: $("#match-interest-filter"),
   search: $("#match-search"),
   requestList: $("#match-request-list"),
   successList: $("#match-success-list"),
@@ -89,33 +91,33 @@ const demoSeed = {
       id: "demo-current-user",
       nickname: "我的測試卡片",
       department: "企業管理學系",
-      interests: ["一起拍照", "認識新朋友"],
       intro: "喜歡復古音樂與拍照，希望找到能一起享受舞會氣氛的朋友。",
-      active: true
+      active: true,
+      editCount: 0
     },
     {
       id: "demo-alex",
       nickname: "Alex",
       department: "資訊工程學系",
-      interests: ["一起跳舞", "結伴入場"],
       intro: "平常喜歡電影配樂與街舞，不需要很會跳，一起開心就好！",
-      active: true
+      active: true,
+      editCount: 0
     },
     {
       id: "demo-rain",
       nickname: "小雨",
       department: "應用外語學系",
-      interests: ["一起拍照", "結伴入場"],
       intro: "喜歡底片相機、爵士樂和復古穿搭，希望留下好看的畢業合照。",
-      active: true
+      active: true,
+      editCount: 0
     },
     {
       id: "demo-moon",
       nickname: "Moon",
       department: "法律學系",
-      interests: ["認識新朋友", "一起跳舞"],
       intro: "第一次參加正式舞會，想找一位也願意自在聊天、逛逛舞池的夥伴。",
-      active: true
+      active: true,
+      editCount: 0
     }
   ],
   contacts: {
@@ -272,12 +274,36 @@ async function loadDemoData() {
 async function saveDemoProfile(profile, contact) {
   const data = getDemoData();
   const index = data.profiles.findIndex((item) => item.id === state.user.uid);
-  const savedProfile = { id: state.user.uid, ...profile, updatedAt: timestampValue() };
+  const existing = index >= 0 ? data.profiles[index] : null;
+  const currentEditCount = Number(existing?.editCount || 0);
+  if (existing && currentEditCount >= 1) throw new Error("你的完整修改機會已經使用完畢。");
+  const savedProfile = {
+    id: state.user.uid,
+    ...profile,
+    active: existing ? existing.active !== false : true,
+    editCount: existing ? currentEditCount + 1 : 0,
+    createdAt: existing?.createdAt || timestampValue(),
+    updatedAt: timestampValue()
+  };
 
   if (index >= 0) data.profiles[index] = savedProfile;
-  else data.profiles.push({ ...savedProfile, createdAt: timestampValue() });
+  else data.profiles.push(savedProfile);
 
-  data.contacts[state.user.uid] = contact;
+  data.contacts[state.user.uid] = {
+    ...contact,
+    editCount: savedProfile.editCount,
+    createdAt: data.contacts[state.user.uid]?.createdAt || timestampValue(),
+    updatedAt: timestampValue()
+  };
+  saveDemoData(data);
+}
+
+async function toggleDemoProfileActive() {
+  const data = getDemoData();
+  const profile = data.profiles.find((item) => item.id === state.user.uid);
+  if (!profile) throw new Error("請先建立舞伴卡片。");
+  profile.active = profile.active === false;
+  profile.updatedAt = timestampValue();
   saveDemoData(data);
 }
 
@@ -509,32 +535,41 @@ async function ensureFirebasePairing(request) {
 }
 
 async function saveFirebaseProfile(profile, contact) {
-  const now = serverTimestamp();
   const profileRef = doc(state.db, "profiles", state.user.uid);
   const contactRef = doc(state.db, "contacts", state.user.uid);
-  const existingProfile = await getDoc(profileRef);
-  const existingContact = await getDoc(contactRef);
+  await runTransaction(state.db, async (transaction) => {
+    const existingProfile = await transaction.get(profileRef);
+    const existingContact = await transaction.get(contactRef);
+    const profileData = existingProfile.exists() ? existingProfile.data() : null;
+    const currentEditCount = Number(profileData?.editCount || 0);
+    if (profileData && currentEditCount >= 1) {
+      throw new Error("你的完整修改機會已經使用完畢。");
+    }
 
-  await Promise.all([
-    setDoc(
-      profileRef,
-      {
-        ...profile,
-        createdAt: existingProfile.exists() ? existingProfile.data().createdAt : now,
-        updatedAt: now
-      },
-      { merge: false }
-    ),
-    setDoc(
-      contactRef,
-      {
-        ...contact,
-        createdAt: existingContact.exists() ? existingContact.data().createdAt : now,
-        updatedAt: now
-      },
-      { merge: false }
-    )
-  ]);
+    const now = serverTimestamp();
+    const nextEditCount = profileData ? currentEditCount + 1 : 0;
+    transaction.set(profileRef, {
+      ...profile,
+      active: profileData ? profileData.active !== false : true,
+      editCount: nextEditCount,
+      createdAt: profileData?.createdAt || now,
+      updatedAt: now
+    });
+    transaction.set(contactRef, {
+      ...contact,
+      editCount: nextEditCount,
+      createdAt: existingContact.exists() ? existingContact.data().createdAt : now,
+      updatedAt: now
+    });
+  });
+}
+
+async function toggleFirebaseProfileActive() {
+  if (!state.profile) throw new Error("請先建立舞伴卡片。");
+  await updateDoc(doc(state.db, "profiles", state.user.uid), {
+    active: state.profile.active === false,
+    updatedAt: serverTimestamp()
+  });
 }
 
 async function sendFirebaseRequest(recipientId, message) {
@@ -645,6 +680,8 @@ const dataSource = {
   loadMoreProfiles: () => (demoMode ? Promise.resolve() : loadMoreFirebaseProfiles()),
   saveProfile: (profile, contact) =>
     demoMode ? saveDemoProfile(profile, contact) : saveFirebaseProfile(profile, contact),
+  toggleProfileActive: () =>
+    demoMode ? toggleDemoProfileActive() : toggleFirebaseProfileActive(),
   sendRequest: (recipientId, message) =>
     demoMode ? sendDemoRequest(recipientId, message) : sendFirebaseRequest(recipientId, message),
   respondRequest: (requestId, status) =>
@@ -664,9 +701,13 @@ function switchTab(name) {
 }
 
 function fillProfileForm() {
+  const fields = $$('input, select, textarea', elements.profileForm);
   if (!state.profile) {
     elements.profileForm.reset();
-    elements.profileForm.elements.active.checked = true;
+    fields.forEach((field) => { field.disabled = false; });
+    elements.saveProfile.disabled = false;
+    elements.saveProfile.textContent = "儲存舞伴卡片";
+    elements.editLimit.textContent = "首次建立後仍可完整修改一次；公開狀態可隨時切換，不計入修改次數。";
     elements.introCount.textContent = "0";
     return;
   }
@@ -675,10 +716,6 @@ function fillProfileForm() {
   form.nickname.value = state.profile.nickname || "";
   form.department.value = state.profile.department || "";
   form.intro.value = state.profile.intro || "";
-  form.active.checked = state.profile.active !== false;
-  $$('input[name="interests"]', elements.profileForm).forEach((input) => {
-    input.checked = (state.profile.interests || []).includes(input.value);
-  });
 
   if (demoMode) {
     const contact = getDemoData().contacts[state.user.uid] || {};
@@ -689,6 +726,13 @@ function fillProfileForm() {
     form.contactValue.value = "";
     form.contactValue.placeholder = "為安全起見，重新輸入後儲存";
   }
+  const editUsed = Number(state.profile.editCount || 0) >= 1;
+  fields.forEach((field) => { field.disabled = editUsed; });
+  elements.saveProfile.disabled = editUsed;
+  elements.saveProfile.textContent = editUsed ? "修改機會已用完" : "使用唯一一次修改機會";
+  elements.editLimit.textContent = editUsed
+    ? "你已使用唯一一次完整修改機會。仍可在上方隨時暫停或重新公開卡片。"
+    : "你還有一次完整修改機會；送出後將無法再修改文字與聯絡方式。";
   elements.introCount.textContent = String(form.intro.value.length);
 }
 
@@ -765,26 +809,7 @@ function createShareCard(profile) {
   context.fillText(profile.department, 105, 430);
 
   context.fillStyle = ink;
-  context.font = '800 25px Arial, "Noto Sans TC", sans-serif';
-  context.fillText("想一起做的事", 105, 530);
-  let chipX = 105;
-  let chipY = 570;
-  context.font = '700 26px Arial, "Noto Sans TC", sans-serif';
-  (profile.interests || []).forEach((interest) => {
-    const width = context.measureText(interest).width + 52;
-    if (chipX + width > 1090) {
-      chipX = 105;
-      chipY += 70;
-    }
-    context.strokeStyle = ink;
-    context.lineWidth = 3;
-    context.strokeRect(chipX, chipY, width, 50);
-    context.fillStyle = ink;
-    context.fillText(interest, chipX + 26, chipY + 34);
-    chipX += width + 18;
-  });
-
-  const introTop = chipY + 150;
+  const introTop = 560;
   context.font = '800 25px Arial, "Noto Sans TC", sans-serif';
   context.fillText("ABOUT ME / 自我介紹", 105, introTop);
   context.font = '500 34px Arial, "Noto Sans TC", sans-serif';
@@ -843,36 +868,30 @@ function profileName(uid) {
 function renderProfiles() {
   const keyword = elements.search.value.trim().toLowerCase();
   const department = elements.departmentFilter.value;
-  const interest = elements.interestFilter.value;
   const blockMessage = sendBlockMessage();
   const inviteLabel = isUserPaired(state.user.uid) || state.requests.some((request) => request.status === "accepted")
     ? "已配對，無法再邀請"
     : "等待目前邀請回覆";
 
   const profiles = state.profiles.filter((profile) => {
-    if (!profile.active || profile.id === state.user.uid) return false;
-    const haystack = [profile.nickname, profile.department, profile.intro, ...(profile.interests || [])]
+    if (!profile.active || profile.id === state.user.uid || isUserPaired(profile.id)) return false;
+    const haystack = [profile.nickname, profile.department, profile.intro]
       .join(" ")
       .toLowerCase();
     return (!keyword || haystack.includes(keyword)) &&
-      (!department || profile.department === department) &&
-      (!interest || (profile.interests || []).includes(interest));
+      (!department || profile.department === department);
   });
 
   elements.profileGrid.innerHTML = profiles
     .map((profile) => {
-      const profilePaired = isUserPaired(profile.id);
-      const cardBlocked = profilePaired || Boolean(blockMessage);
-      const buttonLabel = profilePaired ? "對方已配對" : blockMessage ? inviteLabel : "提出邀請";
+      const cardBlocked = Boolean(blockMessage);
+      const buttonLabel = blockMessage ? inviteLabel : "提出邀請";
       return `
         <article class="match-card">
-          <div class="match-card-top"><span>NTPU PROM CARD</span><span>${profilePaired ? "已配對" : "✦"}</span></div>
+          <div class="match-card-top"><span>NTPU PROM CARD</span><span>✦</span></div>
           <h3>${escapeHtml(profile.nickname)}</h3>
           <p class="department">${escapeHtml(profile.department)}</p>
           <p class="intro">${escapeHtml(profile.intro)}</p>
-          <div class="match-chips">${(profile.interests || [])
-            .map((item) => `<span class="match-chip">${escapeHtml(item)}</span>`)
-            .join("")}</div>
           <button class="button" type="button" data-invite="${profile.id}"${cardBlocked ? " disabled" : ""}>${buttonLabel}</button>
         </article>`;
     })
@@ -980,6 +999,15 @@ async function refresh() {
   renderRequests();
   fillProfileForm();
   if (elements.shareProfile) elements.shareProfile.hidden = !state.profile;
+  if (elements.toggleProfile) {
+    elements.toggleProfile.hidden = !state.profile;
+    elements.toggleProfile.textContent = state.profile?.active === false ? "重新公開卡片" : "暫停公開卡片";
+  }
+  elements.editProfile.textContent = !state.profile
+    ? "建立我的卡片"
+    : Number(state.profile.editCount || 0) >= 1
+      ? "查看我的卡片"
+      : "編輯我的卡片";
   await renderMatches();
   setStatus(
     demoMode
@@ -1082,6 +1110,22 @@ $$("[data-match-tab]").forEach((button) => {
 });
 
 elements.editProfile.addEventListener("click", () => switchTab("profile"));
+elements.toggleProfile?.addEventListener("click", async () => {
+  if (!state.profile) return;
+  try {
+    elements.toggleProfile.disabled = true;
+    await dataSource.toggleProfileActive();
+    await refresh();
+    setStatus(
+      state.profile.active === false ? "卡片已暫停公開。" : "卡片已重新公開。",
+      "success"
+    );
+  } catch (error) {
+    setStatus(error.message || "無法更新公開狀態。", "error");
+  } finally {
+    elements.toggleProfile.disabled = false;
+  }
+});
 elements.shareProfile?.addEventListener("click", async () => {
   try {
     elements.shareProfile.disabled = true;
@@ -1092,7 +1136,7 @@ elements.shareProfile?.addEventListener("click", async () => {
     elements.shareProfile.disabled = false;
   }
 });
-[elements.search, elements.departmentFilter, elements.interestFilter].forEach((control) => {
+[elements.search, elements.departmentFilter].forEach((control) => {
   control.addEventListener("input", renderProfiles);
   control.addEventListener("change", renderProfiles);
 });
@@ -1120,18 +1164,19 @@ elements.profileForm.elements.intro.addEventListener("input", (event) => {
 elements.profileForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = new FormData(elements.profileForm);
-  const interests = form.getAll("interests");
-  if (!interests.length) {
-    setStatus("請至少選擇一項想一起做的事。", "error");
+  if (state.profile && Number(state.profile.editCount || 0) >= 1) {
+    setStatus("你的完整修改機會已經使用完畢。", "warning");
     return;
   }
+  if (
+    state.profile &&
+    !window.confirm("這是你唯一一次完整修改機會。儲存後將無法再修改文字與聯絡方式，確定送出嗎？")
+  ) return;
 
   const profile = {
     nickname: String(form.get("nickname")).trim(),
     department: String(form.get("department")).trim(),
-    interests,
-    intro: String(form.get("intro")).trim(),
-    active: form.get("active") === "on"
+    intro: String(form.get("intro")).trim()
   };
   const contact = {
     type: String(form.get("contactType")),

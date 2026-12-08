@@ -205,7 +205,7 @@
 
 .match-filters {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
+  grid-template-columns: 1.5fr 1fr;
   gap: 14px;
   margin-bottom: 26px;
 }
@@ -235,6 +235,13 @@
 
 .match-section textarea,
 .match-dialog textarea { resize: vertical; }
+.match-profile-form input:disabled,
+.match-profile-form select:disabled,
+.match-profile-form textarea:disabled {
+  background: #ece9e2;
+  color: #555;
+  cursor: not-allowed;
+}
 .match-section input:focus,
 .match-section select:focus,
 .match-section textarea:focus,

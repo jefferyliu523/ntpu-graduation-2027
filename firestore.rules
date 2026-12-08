@@ -16,6 +16,20 @@ service cloud.firestore {
       return isNtpuAccount() && request.auth.uid == uid;
     }
 
+    function validProfile(data) {
+      return data.keys().hasAll([
+          'nickname', 'department', 'intro', 'active', 'editCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'nickname', 'department', 'intro', 'active', 'editCount', 'createdAt', 'updatedAt'
+        ]);
+    }
+
+    function validContact(data) {
+      return data.keys().hasAll(['type', 'value', 'editCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['type', 'value', 'editCount', 'createdAt', 'updatedAt']);
+    }
+
     function acceptedRequest(firstUid, secondUid) {
       return exists(/databases/$(database)/documents/requests/$(firstUid + '_' + secondUid))
         && get(/databases/$(database)/documents/requests/$(firstUid + '_' + secondUid)).data.status == 'accepted';
@@ -32,21 +46,58 @@ service cloud.firestore {
     match /profiles/{uid} {
       // 舞伴專區只允許 NTPU Google Workspace 帳號讀取。
       allow read: if isNtpuAccount();
-      allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly([
-          'nickname', 'department', 'interests', 'intro', 'active', 'createdAt', 'updatedAt'
-        ]);
-      allow delete: if isOwner(uid);
+      // 首次建立不計入修改次數；建立後只允許一次完整修改。
+      allow create: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.editCount == 0
+        && request.resource.data.active == true
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(uid)
+        && (
+          // 唯一一次完整修改；同時移除舊版 interests 欄位。
+          (
+            resource.data.get('editCount', 0) == 0
+            && validProfile(request.resource.data)
+            && request.resource.data.editCount == 1
+            && request.resource.data.active == resource.data.active
+            && request.resource.data.createdAt == resource.data.createdAt
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'nickname', 'department', 'intro', 'interests', 'editCount', 'updatedAt'
+            ])
+          )
+          // 暫停或重新公開不計入修改次數。
+          || (
+            request.resource.data.get('editCount', 0) == resource.data.get('editCount', 0)
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'active', 'updatedAt'
+            ])
+          )
+        );
+      // 避免刪除後重新建立來重設修改次數；可用 active 暫停公開。
+      allow delete: if false;
     }
 
     match /contacts/{uid} {
       // 聯絡方式只有本人或已配對成功的對方能讀取。
       allow read: if isOwner(uid) || isAcceptedPair(request.auth.uid, uid);
-      allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly([
-          'type', 'value', 'createdAt', 'updatedAt'
+      allow create: if isOwner(uid)
+        && validContact(request.resource.data)
+        && request.resource.data.editCount in [0, 1]
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(uid)
+        && resource.data.get('editCount', 0) == 0
+        && validContact(request.resource.data)
+        && request.resource.data.editCount == 1
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'type', 'value', 'editCount', 'updatedAt'
         ]);
-      allow delete: if isOwner(uid);
+      allow delete: if false;
     }
 
     match /requests/{requestId} {
