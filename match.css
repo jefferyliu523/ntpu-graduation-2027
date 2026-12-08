@@ -354,27 +354,6 @@
 .match-wide { grid-column: 1 / -1; }
 .match-wide small { justify-self: end; color: #555; }
 
-.match-interest-field {
-  grid-column: 1 / -1;
-  margin: 0;
-  border: 1px solid #111;
-  padding: 16px;
-}
-
-.match-interest-field legend {
-  padding: 0 7px;
-  font: 800 .78rem/1 Arial, sans-serif;
-}
-
-.match-interest-field label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 6px 18px 6px 0;
-  font-weight: 600;
-}
-
-.match-interest-field input,
 .match-consent input {
   width: 18px;
   height: 18px;
@@ -489,8 +468,7 @@
   .match-profile-grid,
   .match-form-grid { grid-template-columns: 1fr; }
   .match-filters label:first-child,
-  .match-wide,
-  .match-interest-field { grid-column: auto; }
+  .match-wide { grid-column: auto; }
   .request-card,
   .success-card { grid-template-columns: 1fr; }
   .contact-reveal { min-width: 0; }
