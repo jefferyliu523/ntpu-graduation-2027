@@ -48,7 +48,11 @@ async function handle(db, identity, action, data) {
   const {sub,email} = identity;
   let member = await q("SELECT id FROM members WHERE google_sub=?",sub).first();
   if (!member && action === "load") {
-    await q("INSERT INTO members(id,email,google_sub) VALUES(?,?,?) ON CONFLICT(google_sub) DO NOTHING",crypto.randomUUID(),email,sub).run();
+    // Only migrated Firebase accounts have a null subject. Never rebind a claimed account.
+    await q(`INSERT INTO members(id,email,google_sub) VALUES(?,?,?)
+      ON CONFLICT(google_sub) DO NOTHING
+      ON CONFLICT(email) DO UPDATE SET google_sub=excluded.google_sub
+      WHERE members.google_sub IS NULL`,crypto.randomUUID(),email,sub).run();
     member = await q("SELECT id FROM members WHERE google_sub=?",sub).first();
   }
   if (!member) return reply({error:"請重新登入。"},401);
