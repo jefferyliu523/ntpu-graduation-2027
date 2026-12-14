@@ -1,0 +1,12 @@
+name = "ntpu-prom-match"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+GOOGLE_CLIENT_ID = "331090105779-gch46fi23lbotdo5tj2gqsoqgtvfo69r.apps.googleusercontent.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ntpu-prom-match"
+database_id = "4b512eb9-5ac7-4434-937d-640320bd3b85"
