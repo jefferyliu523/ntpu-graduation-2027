@@ -1,41 +1,14 @@
-import { firebaseConfig, matchSettings } from "./firebase-config.js";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut
-} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import {
-  collection,
-  doc,
-  documentId,
-  getDoc,
-  getDocs,
-  getFirestore,
-  limit,
-  query,
-  runTransaction,
-  serverTimestamp,
-  setDoc,
-  startAfter,
-  updateDoc,
-  where
-} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { apiOrigin, googleClientId } from "./match-config.js";
+let token = "";
+let expiry;
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const configured = !firebaseConfig.apiKey.startsWith("REPLACE_");
-const demoMode = matchSettings.demoMode || !configured;
-const PROFILE_PAGE_SIZE = 12;
-
 const elements = {
   status: $("#match-status"),
   auth: $("#match-auth"),
   app: $("#match-app"),
   login: $("#match-login"),
-  demoLogin: $("#match-demo-login"),
   logout: $("#match-logout"),
   userName: $("#match-user-name"),
   userEmail: $("#match-user-email"),
@@ -76,101 +49,12 @@ const state = {
   hasMoreProfiles: false,
   loadingMoreProfiles: false,
   selectedRecipientId: null,
-  auth: null,
-  db: null
+  pair: null
 };
-
-const demoSeed = {
-  user: {
-    uid: "demo-current-user",
-    displayName: "測試使用者",
-    email: "demo@gm.ntpu.edu.tw"
-  },
-  profiles: [
-    {
-      id: "demo-current-user",
-      nickname: "我的測試卡片",
-      department: "企業管理學系",
-      intro: "喜歡復古音樂與拍照，希望找到能一起享受舞會氣氛的朋友。",
-      active: true,
-      editCount: 0
-    },
-    {
-      id: "demo-alex",
-      nickname: "Alex",
-      department: "資訊工程學系",
-      intro: "平常喜歡電影配樂與街舞，不需要很會跳，一起開心就好！",
-      active: true,
-      editCount: 0
-    },
-    {
-      id: "demo-rain",
-      nickname: "小雨",
-      department: "應用外語學系",
-      intro: "喜歡底片相機、爵士樂和復古穿搭，希望留下好看的畢業合照。",
-      active: true,
-      editCount: 0
-    },
-    {
-      id: "demo-moon",
-      nickname: "Moon",
-      department: "法律學系",
-      intro: "第一次參加正式舞會，想找一位也願意自在聊天、逛逛舞池的夥伴。",
-      active: true,
-      editCount: 0
-    }
-  ],
-  contacts: {
-    "demo-current-user": { type: "Instagram", value: "@your_demo_account" },
-    "demo-alex": { type: "Instagram", value: "@alex_demo_only" },
-    "demo-rain": { type: "LINE", value: "rain-demo-only" },
-    "demo-moon": { type: "Email", value: "moon-demo@example.com" }
-  },
-  requests: [
-    {
-      id: "demo-alex_demo-current-user",
-      senderId: "demo-alex",
-      recipientId: "demo-current-user",
-      status: "pending",
-      message: "我們都喜歡跳舞，要不要一起參加？",
-      createdAt: "2026-12-03T00:00:00.000Z",
-      updatedAt: "2026-12-03T00:00:00.000Z"
-    }
-  ]
-};
-
-function clone(value) {
-  return JSON.parse(JSON.stringify(value));
-}
-
-function getDemoData() {
-  const saved = localStorage.getItem("ntpuPromMatchDemo");
-  if (!saved) {
-    const initial = clone(demoSeed);
-    localStorage.setItem("ntpuPromMatchDemo", JSON.stringify(initial));
-    return initial;
-  }
-
-  try {
-    return JSON.parse(saved);
-  } catch {
-    localStorage.removeItem("ntpuPromMatchDemo");
-    return getDemoData();
-  }
-}
-
-function saveDemoData(data) {
-  localStorage.setItem("ntpuPromMatchDemo", JSON.stringify(data));
-}
-
 function setStatus(message, tone = "") {
   elements.status.textContent = message;
   if (tone) elements.status.dataset.tone = tone;
   else delete elements.status.dataset.tone;
-}
-
-function isAllowedEmail(email = "") {
-  return email.toLowerCase().endsWith(`@${matchSettings.allowedEmailDomain.toLowerCase()}`);
 }
 
 function formatStatus(status) {
@@ -243,452 +127,41 @@ function currentUserLabel() {
   return state.profile?.nickname || state.user?.displayName || "NTPU 使用者";
 }
 
-function timestampValue() {
-  return new Date().toISOString();
-}
-
-async function loadDemoData() {
-  const data = getDemoData();
-  state.profiles = data.profiles;
-  state.profile = data.profiles.find((profile) => profile.id === state.user.uid) || null;
-  state.profileCursor = null;
-  state.hasMoreProfiles = false;
-  state.requests = data.requests.filter(
-    (request) => request.senderId === state.user.uid || request.recipientId === state.user.uid
-  );
-  state.pairings = data.requests
-    .filter((request) => request.status === "accepted")
-    .reduce((pairings, request) => {
-      pairings[request.senderId] = {
-        partnerId: request.recipientId,
-        requestId: request.id
-      };
-      pairings[request.recipientId] = {
-        partnerId: request.senderId,
-        requestId: request.id
-      };
-      return pairings;
-    }, {});
-}
-
-async function saveDemoProfile(profile, contact) {
-  const data = getDemoData();
-  const index = data.profiles.findIndex((item) => item.id === state.user.uid);
-  const existing = index >= 0 ? data.profiles[index] : null;
-  const currentEditCount = Number(existing?.editCount || 0);
-  if (existing && currentEditCount >= 1) throw new Error("你的完整修改機會已經使用完畢。");
-  const savedProfile = {
-    id: state.user.uid,
-    ...profile,
-    active: existing ? existing.active !== false : true,
-    editCount: existing ? currentEditCount + 1 : 0,
-    createdAt: existing?.createdAt || timestampValue(),
-    updatedAt: timestampValue()
-  };
-
-  if (index >= 0) data.profiles[index] = savedProfile;
-  else data.profiles.push(savedProfile);
-
-  data.contacts[state.user.uid] = {
-    ...contact,
-    editCount: savedProfile.editCount,
-    createdAt: data.contacts[state.user.uid]?.createdAt || timestampValue(),
-    updatedAt: timestampValue()
-  };
-  saveDemoData(data);
-}
-
-async function toggleDemoProfileActive() {
-  const data = getDemoData();
-  const profile = data.profiles.find((item) => item.id === state.user.uid);
-  if (!profile) throw new Error("請先建立舞伴卡片。");
-  profile.active = profile.active === false;
-  profile.updatedAt = timestampValue();
-  saveDemoData(data);
-}
-
-async function sendDemoRequest(recipientId, message) {
-  const data = getDemoData();
-  const id = `${state.user.uid}_${recipientId}`;
-  const existing = data.requests.find((request) => request.id === id);
-  if (existing && !["rejected", "withdrawn", "unmatched"].includes(existing.status)) {
-    throw new Error("你已經邀請過這位同學。");
-  }
-
-  if (existing) {
-    existing.status = "pending";
-    existing.message = message;
-    existing.updatedAt = timestampValue();
-  } else {
-    data.requests.push({
-      id,
-      senderId: state.user.uid,
-      recipientId,
-      status: "pending",
-      message,
-      createdAt: timestampValue(),
-      updatedAt: timestampValue()
-    });
-  }
-  saveDemoData(data);
-}
-
-async function respondDemoRequest(requestId, status) {
-  const data = getDemoData();
-  const request = data.requests.find((item) => item.id === requestId);
-  const canWithdraw =
-    request?.senderId === state.user.uid && request.status === "pending" && status === "withdrawn";
-  const canRespond =
-    request?.recipientId === state.user.uid &&
-    request.status === "pending" &&
-    ["accepted", "rejected"].includes(status);
-  if (!request || (!canWithdraw && !canRespond)) {
-    throw new Error("這筆邀請目前無法變更。");
-  }
-  request.status = status;
-  request.updatedAt = timestampValue();
-  saveDemoData(data);
-}
-
-async function unmatchDemoRequest(requestId) {
-  const data = getDemoData();
-  const request = data.requests.find((item) => item.id === requestId);
-  if (
-    !request ||
-    request.status !== "accepted" ||
-    (request.senderId !== state.user.uid && request.recipientId !== state.user.uid)
-  ) {
-    throw new Error("這筆配對目前無法解除。");
-  }
-  request.status = "unmatched";
-  request.updatedAt = timestampValue();
-  saveDemoData(data);
-}
-
-async function getDemoContact(uid) {
-  const data = getDemoData();
-  const accepted = data.requests.some(
-    (request) =>
-      request.status === "accepted" &&
-      ((request.senderId === state.user.uid && request.recipientId === uid) ||
-        (request.recipientId === state.user.uid && request.senderId === uid))
-  );
-  return accepted ? data.contacts[uid] || null : null;
-}
-
-function mergeProfiles(profiles) {
-  const merged = new Map(state.profiles.map((profile) => [profile.id, profile]));
-  profiles.forEach((profile) => merged.set(profile.id, profile));
-  state.profiles = [...merged.values()];
-}
-
-function profileFromSnapshot(snapshot) {
-  return { id: snapshot.id, ...snapshot.data() };
-}
-
-function chunkIds(ids, size = 30) {
-  const unique = [...new Set(ids.filter(Boolean))];
-  const chunks = [];
-  for (let index = 0; index < unique.length; index += size) {
-    chunks.push(unique.slice(index, index + size));
-  }
-  return chunks;
-}
-
-async function loadProfilesByIds(ids) {
-  const missingIds = ids.filter((uid) => uid && !state.profiles.some((profile) => profile.id === uid));
-  for (const idChunk of chunkIds(missingIds)) {
-    const snapshot = await getDocs(
-      query(collection(state.db, "profiles"), where(documentId(), "in", idChunk))
-    );
-    mergeProfiles(snapshot.docs.map(profileFromSnapshot));
-  }
-}
-
-async function loadFirebaseProfilePage({ reset = false } = {}) {
-  if (reset) {
-    state.profileCursor = null;
-    state.hasMoreProfiles = true;
-  }
-  if (!state.hasMoreProfiles) return [];
-
-  const constraints = [where("active", "==", true)];
-  if (state.profileCursor) constraints.push(startAfter(state.profileCursor));
-  constraints.push(limit(PROFILE_PAGE_SIZE));
-
-  const snapshot = await getDocs(query(collection(state.db, "profiles"), ...constraints));
-  const pageProfiles = snapshot.docs.map(profileFromSnapshot);
-  if (snapshot.docs.length) state.profileCursor = snapshot.docs[snapshot.docs.length - 1];
-  state.hasMoreProfiles = snapshot.docs.length === PROFILE_PAGE_SIZE;
-  mergeProfiles(pageProfiles);
-  return pageProfiles;
-}
-
-async function loadFirebaseData() {
-  state.profiles = [];
-  state.pairings = {};
-  state.profileCursor = null;
-  state.hasMoreProfiles = true;
-
-  const [ownProfile, incoming, outgoing] = await Promise.all([
-    getDoc(doc(state.db, "profiles", state.user.uid)),
-    getDocs(query(collection(state.db, "requests"), where("recipientId", "==", state.user.uid))),
-    getDocs(query(collection(state.db, "requests"), where("senderId", "==", state.user.uid)))
-  ]);
-
-  state.profile = ownProfile.exists() ? profileFromSnapshot(ownProfile) : null;
-  if (state.profile) mergeProfiles([state.profile]);
-
-  const requests = [...incoming.docs, ...outgoing.docs].map((item) => ({
-    id: item.id,
-    ...item.data()
-  }));
-  state.requests = [...new Map(requests.map((item) => [item.id, item])).values()];
-
-  const pageProfiles = await loadFirebaseProfilePage({ reset: true });
-  const relatedProfileIds = state.requests.flatMap((request) => [request.senderId, request.recipientId]);
-  await loadProfilesByIds(relatedProfileIds);
-
-  const pairingsReady = await loadFirebasePairings(
-    [state.user.uid, ...pageProfiles.map((profile) => profile.id), ...relatedProfileIds],
-    { reset: true }
-  );
-  const accepted = state.requests.find((request) => request.status === "accepted");
-  if (
-    pairingsReady &&
-    accepted &&
-    (!pairingFor(accepted.senderId) || !pairingFor(accepted.recipientId))
-  ) {
-    try {
-      await ensureFirebasePairing(accepted);
-      await loadFirebasePairings([accepted.senderId, accepted.recipientId]);
-    } catch (error) {
-      console.warn("無法補上既有配對狀態", error);
-    }
-  }
-}
-
-async function loadFirebasePairings(ids, { reset = false } = {}) {
-  if (reset) state.pairings = {};
-  try {
-    for (const idChunk of chunkIds(ids)) {
-      const snapshot = await getDocs(
-        query(collection(state.db, "pairings"), where(documentId(), "in", idChunk))
-      );
-      snapshot.docs.forEach((item) => {
-        state.pairings[item.id] = { id: item.id, ...item.data() };
-      });
-    }
-    return true;
-  } catch (error) {
-    // 新規則發布前保留既有登入與瀏覽功能。
-    if (error.code === "permission-denied") {
-      if (reset) state.pairings = {};
-      return false;
-    }
-    throw error;
-  }
-}
-
-async function loadMoreFirebaseProfiles() {
-  if (state.loadingMoreProfiles || !state.hasMoreProfiles) return;
-  state.loadingMoreProfiles = true;
-  try {
-    const pageProfiles = await loadFirebaseProfilePage();
-    await loadFirebasePairings(pageProfiles.map((profile) => profile.id));
-  } finally {
-    state.loadingMoreProfiles = false;
-  }
-}
-
-async function ensureFirebasePairing(request) {
-  const requestRef = doc(state.db, "requests", request.id);
-  const senderPairRef = doc(state.db, "pairings", request.senderId);
-  const recipientPairRef = doc(state.db, "pairings", request.recipientId);
-
-  await runTransaction(state.db, async (transaction) => {
-    const requestSnapshot = await transaction.get(requestRef);
-    const senderPairSnapshot = await transaction.get(senderPairRef);
-    const recipientPairSnapshot = await transaction.get(recipientPairRef);
-    if (!requestSnapshot.exists() || requestSnapshot.data().status !== "accepted") return;
-    if (senderPairSnapshot.exists() && recipientPairSnapshot.exists()) return;
-    if (senderPairSnapshot.exists() || recipientPairSnapshot.exists()) {
-      throw new Error("配對狀態不一致，請聯絡管理員。");
-    }
-
-    const now = serverTimestamp();
-    transaction.set(senderPairRef, {
-      userId: request.senderId,
-      partnerId: request.recipientId,
-      requestId: request.id,
-      createdAt: now,
-      updatedAt: now
-    });
-    transaction.set(recipientPairRef, {
-      userId: request.recipientId,
-      partnerId: request.senderId,
-      requestId: request.id,
-      createdAt: now,
-      updatedAt: now
-    });
+async function api(action, data = {}) {
+  const credential = token;
+  const response = await fetch(apiOrigin + "/" + action, {
+    method: "POST", cache: "no-store", credentials: "omit", redirect: "error",
+    headers: {"Content-Type":"application/json", Authorization:"Bearer " + credential},
+    body: JSON.stringify(data)
   });
-}
-
-async function saveFirebaseProfile(profile, contact) {
-  const profileRef = doc(state.db, "profiles", state.user.uid);
-  const contactRef = doc(state.db, "contacts", state.user.uid);
-  await runTransaction(state.db, async (transaction) => {
-    const existingProfile = await transaction.get(profileRef);
-    const existingContact = await transaction.get(contactRef);
-    const profileData = existingProfile.exists() ? existingProfile.data() : null;
-    const currentEditCount = Number(profileData?.editCount || 0);
-    if (profileData && currentEditCount >= 1) {
-      throw new Error("你的完整修改機會已經使用完畢。");
-    }
-
-    const now = serverTimestamp();
-    const nextEditCount = profileData ? currentEditCount + 1 : 0;
-    transaction.set(profileRef, {
-      ...profile,
-      active: profileData ? profileData.active !== false : true,
-      editCount: nextEditCount,
-      createdAt: profileData?.createdAt || now,
-      updatedAt: now
-    });
-    transaction.set(contactRef, {
-      ...contact,
-      editCount: nextEditCount,
-      createdAt: existingContact.exists() ? existingContact.data().createdAt : now,
-      updatedAt: now
-    });
-  });
-}
-
-async function toggleFirebaseProfileActive() {
-  if (!state.profile) throw new Error("請先建立舞伴卡片。");
-  await updateDoc(doc(state.db, "profiles", state.user.uid), {
-    active: state.profile.active === false,
-    updatedAt: serverTimestamp()
-  });
-}
-
-async function sendFirebaseRequest(recipientId, message) {
-  const requestId = `${state.user.uid}_${recipientId}`;
-  const requestRef = doc(state.db, "requests", requestId);
-  const existing = state.requests.find((request) => request.id === requestId);
-  if (existing && !["rejected", "withdrawn", "unmatched"].includes(existing.status)) {
-    throw new Error("你已經邀請過這位同學。");
-  }
-
-  if (existing) {
-    await updateDoc(requestRef, {
-      status: "pending",
-      message,
-      updatedAt: serverTimestamp()
-    });
-    return;
-  }
-
-  await setDoc(requestRef, {
-    senderId: state.user.uid,
-    recipientId,
-    status: "pending",
-    message,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
-  });
-}
-
-async function respondFirebaseRequest(requestId, status) {
-  const requestRef = doc(state.db, "requests", requestId);
-  if (status !== "accepted") {
-    await updateDoc(requestRef, {
-      status,
-      updatedAt: serverTimestamp()
-    });
-    return;
-  }
-
-  await runTransaction(state.db, async (transaction) => {
-    const requestSnapshot = await transaction.get(requestRef);
-    if (!requestSnapshot.exists()) throw new Error("找不到這筆邀請。");
-    const request = requestSnapshot.data();
-    if (request.recipientId !== state.user.uid || request.status !== "pending") {
-      throw new Error("這筆邀請目前無法接受。");
-    }
-
-    const senderPairRef = doc(state.db, "pairings", request.senderId);
-    const recipientPairRef = doc(state.db, "pairings", request.recipientId);
-    const senderPairSnapshot = await transaction.get(senderPairRef);
-    const recipientPairSnapshot = await transaction.get(recipientPairRef);
-    if (senderPairSnapshot.exists() || recipientPairSnapshot.exists()) {
-      throw new Error("其中一方已經配對成功，請重新整理頁面。");
-    }
-
-    const now = serverTimestamp();
-    transaction.update(requestRef, { status: "accepted", updatedAt: now });
-    transaction.set(senderPairRef, {
-      userId: request.senderId,
-      partnerId: request.recipientId,
-      requestId,
-      createdAt: now,
-      updatedAt: now
-    });
-    transaction.set(recipientPairRef, {
-      userId: request.recipientId,
-      partnerId: request.senderId,
-      requestId,
-      createdAt: now,
-      updatedAt: now
-    });
-  });
-}
-
-async function unmatchFirebaseRequest(requestId) {
-  const requestRef = doc(state.db, "requests", requestId);
-  await runTransaction(state.db, async (transaction) => {
-    const requestSnapshot = await transaction.get(requestRef);
-    if (!requestSnapshot.exists()) throw new Error("找不到這筆配對。");
-    const request = requestSnapshot.data();
-    if (
-      request.status !== "accepted" ||
-      (request.senderId !== state.user.uid && request.recipientId !== state.user.uid)
-    ) {
-      throw new Error("這筆配對目前無法解除。");
-    }
-
-    const senderPairRef = doc(state.db, "pairings", request.senderId);
-    const recipientPairRef = doc(state.db, "pairings", request.recipientId);
-    const senderPairSnapshot = await transaction.get(senderPairRef);
-    const recipientPairSnapshot = await transaction.get(recipientPairRef);
-    transaction.update(requestRef, {
-      status: "unmatched",
-      updatedAt: serverTimestamp()
-    });
-    if (senderPairSnapshot.exists()) transaction.delete(senderPairRef);
-    if (recipientPairSnapshot.exists()) transaction.delete(recipientPairRef);
-  });
-}
-
-async function getFirebaseContact(uid) {
-  const snapshot = await getDoc(doc(state.db, "contacts", uid));
-  return snapshot.exists() ? snapshot.data() : null;
+  const result = await response.json();
+  if (token !== credential) throw Error("登入狀態已變更。");
+  if (response.status === 401) leaveApp();
+  if (!response.ok) throw Error(result.error || "請稍後重試。");
+  return result;
 }
 
 const dataSource = {
-  load: () => (demoMode ? loadDemoData() : loadFirebaseData()),
-  loadMoreProfiles: () => (demoMode ? Promise.resolve() : loadMoreFirebaseProfiles()),
-  saveProfile: (profile, contact) =>
-    demoMode ? saveDemoProfile(profile, contact) : saveFirebaseProfile(profile, contact),
-  toggleProfileActive: () =>
-    demoMode ? toggleDemoProfileActive() : toggleFirebaseProfileActive(),
-  sendRequest: (recipientId, message) =>
-    demoMode ? sendDemoRequest(recipientId, message) : sendFirebaseRequest(recipientId, message),
-  respondRequest: (requestId, status) =>
-    demoMode ? respondDemoRequest(requestId, status) : respondFirebaseRequest(requestId, status),
-  unmatch: (requestId) =>
-    demoMode ? unmatchDemoRequest(requestId) : unmatchFirebaseRequest(requestId),
-  getContact: (uid) => (demoMode ? getDemoContact(uid) : getFirebaseContact(uid))
+  async load() {
+    const result = await api("load");
+    const {user,profile,profiles,requests,pair,cursor} = result;
+    Object.assign(state,{user,profile,profiles,requests,pair,profileCursor:cursor,
+      hasMoreProfiles: Boolean(cursor), pairings:pair ? {[user.uid]:pair} : {}});
+    elements.userName.textContent = currentUserLabel();
+    elements.userEmail.textContent = user.email;
+  },
+  async loadMoreProfiles() {
+    const page = await api("more",{cursor:state.profileCursor});
+    state.profiles.push(...page.profiles);
+    state.profileCursor = page.cursor;
+    state.hasMoreProfiles = Boolean(page.cursor);
+  },
+  saveProfile: (profile,contact) => api("save",{profile,contact,create:!state.profile}),
+  toggleProfileActive: () => api("visibility",{active:!state.profile.active}),
+  sendRequest: (recipient,message) => api("invite",{recipient,message}),
+  respondRequest: (id,status) => api("respond",{id,status}),
+  unmatch: id => api("respond",{id,status:"unmatched"}),
+  getContact: uid => state.pair?.partnerId === uid ? state.pair : null
 };
 
 function switchTab(name) {
@@ -717,15 +190,9 @@ function fillProfileForm() {
   form.department.value = state.profile.department || "";
   form.intro.value = state.profile.intro || "";
 
-  if (demoMode) {
-    const contact = getDemoData().contacts[state.user.uid] || {};
-    form.contactType.value = contact.type || "";
-    form.contactValue.value = contact.value || "";
-  } else {
     form.contactType.value = "";
     form.contactValue.value = "";
     form.contactValue.placeholder = "為安全起見，重新輸入後儲存";
-  }
   const editUsed = Number(state.profile.editCount || 0) >= 1;
   fields.forEach((field) => { field.disabled = editUsed; });
   elements.saveProfile.disabled = editUsed;
@@ -862,9 +329,8 @@ async function shareCurrentProfile() {
 }
 
 function profileName(uid) {
-  return state.profiles.find((profile) => profile.id === uid)?.nickname || "尚未建立卡片的同學";
+  return state.requests.find(r=>r.senderId===uid || r.recipientId===uid)?.nickname || "北大同學";
 }
-
 function renderProfiles() {
   const keyword = elements.search.value.trim().toLowerCase();
   const department = elements.departmentFilter.value;
@@ -899,13 +365,12 @@ function renderProfiles() {
 
   elements.empty.hidden = profiles.length > 0;
   if (elements.loadMore) {
-    elements.loadMore.hidden = demoMode || !state.hasMoreProfiles;
+    elements.loadMore.hidden = !state.hasMoreProfiles;
     elements.loadMore.disabled = state.loadingMoreProfiles;
     elements.loadMore.textContent = state.loadingMoreProfiles ? "載入中…" : "載入更多舞伴卡片";
   }
   if (elements.loadNote) {
-    if (demoMode) elements.loadNote.textContent = "";
-    else if (state.hasMoreProfiles) elements.loadNote.textContent = "每次只載入 12 張卡片，以節省免費額度。";
+    if (state.hasMoreProfiles) elements.loadNote.textContent = "每次只載入 12 張卡片，以節省免費額度。";
     else elements.loadNote.textContent = "已載入全部可公開的舞伴卡片。";
   }
 }
@@ -1009,101 +474,44 @@ async function refresh() {
       ? "查看我的卡片"
       : "編輯我的卡片";
   await renderMatches();
-  setStatus(
-    demoMode
-      ? "目前是安全測試模式：資料只存在這個瀏覽器，請勿輸入真實聯絡方式。"
-      : "已連線 Firebase；只有通過驗證的 NTPU 帳號可以使用。",
-    demoMode ? "warning" : "success"
-  );
-}
-
-async function enterApp(user) {
-  state.user = user;
-  elements.userName.textContent = user.displayName || "NTPU 使用者";
-  elements.userEmail.textContent = user.email || "";
-  elements.app.hidden = false;
-  elements.logout.hidden = false;
-  elements.login.hidden = true;
-  elements.demoLogin.hidden = true;
-  await refresh();
-
-  if (!state.profile) {
-    switchTab("profile");
-    setStatus("請先建立舞伴卡片，再開始尋找舞伴。", "warning");
-  }
+  setStatus("已使用北大 Google 帳號登入。","success");
 }
 
 function leaveApp() {
-  state.user = null;
-  state.profile = null;
-  state.profiles = [];
+  token = "";
+  clearTimeout(expiry);
+  state.user = state.profile = state.pair = null;
   state.requests = [];
+  state.profiles = [];
   state.pairings = {};
-  state.profileCursor = null;
-  state.hasMoreProfiles = false;
-  state.loadingMoreProfiles = false;
-  elements.app.hidden = true;
-  elements.logout.hidden = true;
+  elements.profileForm.reset();
+  for (const el of [elements.requestList,elements.profileGrid,elements.successList,elements.userName,elements.userEmail,elements.saveNote]) el.textContent = "";
+  elements.dialog.close();
+  elements.app.hidden = elements.logout.hidden = true;
   elements.login.hidden = false;
-  elements.demoLogin.hidden = !demoMode;
-  setStatus(
-    demoMode
-      ? "尚未連接 Firebase，目前可以先使用測試模式預覽。"
-      : "請使用 NTPU Google Workspace 帳號登入。"
-  );
+  setStatus("請使用北大 Google 帳號登入。");
 }
 
-async function setupFirebase() {
-  const app = initializeApp(firebaseConfig);
-  state.auth = getAuth(app);
-  state.db = getFirestore(app);
-
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ hd: matchSettings.allowedEmailDomain });
-
-  elements.login.addEventListener("click", async () => {
-    try {
-      setStatus("正在開啟 Google 登入…");
-      const result = await signInWithPopup(state.auth, provider);
-      if (!isAllowedEmail(result.user.email)) {
-        await signOut(state.auth);
-        throw new Error(`請使用 @${matchSettings.allowedEmailDomain} 的 NTPU 帳號。`);
-      }
-    } catch (error) {
-      setStatus(error.message || "登入失敗，請稍後再試。", "error");
-    }
-  });
-
-  onAuthStateChanged(state.auth, async (user) => {
-    if (!user) {
-      leaveApp();
-      return;
-    }
-    if (!isAllowedEmail(user.email)) {
-      await signOut(state.auth);
-      setStatus(`這個帳號不是 @${matchSettings.allowedEmailDomain}，無法使用舞伴專區。`, "error");
-      return;
-    }
-    try {
-      await enterApp(user);
-    } catch (error) {
-      setStatus(error.message || "讀取資料失敗。", "error");
-    }
-  });
-}
-
-elements.demoLogin.addEventListener("click", async () => {
+async function login({credential}) {
   try {
-    await enterApp(clone(demoSeed.user));
-  } catch (error) {
-    setStatus(error.message || "無法開啟測試模式。", "error");
+    elements.login.hidden = true;
+    token = credential;
+    await refresh();
+    elements.app.hidden = elements.logout.hidden = false;
+    switchTab(state.profile ? "browse" : "profile");
+    if (!state.profile) setStatus("請先建立舞伴卡片。");
+    const payload = credential.split(".")[1].replaceAll("-","+").replaceAll("_","/");
+    expiry = setTimeout(leaveApp, Math.max(0,JSON.parse(atob(payload)).exp*1000-Date.now()));
+  } catch (e) {
+    leaveApp();
+    setStatus(e.message,"error");
   }
-});
-
-elements.logout.addEventListener("click", async () => {
-  if (!demoMode && state.auth) await signOut(state.auth);
+}
+elements.logout.addEventListener("click", () => {
+  google.accounts.id.disableAutoSelect();
   leaveApp();
 });
+$("#match-refresh").addEventListener("click",()=>refresh().catch(e=>setStatus(e.message,"error")));
 
 $$("[data-match-tab]").forEach((button) => {
   button.addEventListener("click", () => switchTab(button.dataset.matchTab));
@@ -1280,13 +688,17 @@ elements.successList.addEventListener("click", async (event) => {
   }
 });
 
-if (demoMode) {
-  elements.login.disabled = true;
-  elements.login.title = "填入 Firebase 設定並關閉測試模式後啟用";
-  leaveApp();
+leaveApp();
+if (!apiOrigin || !googleClientId) {
+  setStatus("配對服務尚未完成設定。","warning");
 } else {
-  setupFirebase().catch((error) => {
-    setStatus(error.message || "Firebase 初始化失敗。", "error");
-  });
+  const script = document.createElement("script");
+  script.src = "https://accounts.google.com/gsi/client";
+  script.onload = () => {
+    google.accounts.id.initialize({client_id:googleClientId,hd:"gm.ntpu.edu.tw",callback:login});
+    google.accounts.id.renderButton(elements.login,{theme:"outline",size:"large",locale:"zh_TW"});
+  };
+  script.onerror = () => setStatus("Google 登入無法載入，請重新整理。","error");
+  document.head.append(script);
 }
 
