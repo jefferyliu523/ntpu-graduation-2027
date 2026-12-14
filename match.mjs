@@ -61,6 +61,7 @@ function formatStatus(status) {
   return {
     pending: "等待回覆",
     accepted: "已接受",
+    mutual: "雙方互邀",
     rejected: "已婉拒",
     withdrawn: "已解除邀請",
     unmatched: "已解除配對"
@@ -351,7 +352,8 @@ function renderProfiles() {
   elements.profileGrid.innerHTML = profiles
     .map((profile) => {
       const cardBlocked = Boolean(blockMessage);
-      const buttonLabel = blockMessage ? inviteLabel : "提出邀請";
+      const incoming = state.requests.some(r => r.senderId === profile.id && r.status === "pending");
+      const buttonLabel = blockMessage ? inviteLabel : incoming ? "回邀並配對" : "提出邀請";
       return `
         <article class="match-card">
           <div class="match-card-top"><span>NTPU PROM CARD</span><span>✦</span></div>
@@ -370,7 +372,7 @@ function renderProfiles() {
     elements.loadMore.textContent = state.loadingMoreProfiles ? "載入中…" : "載入更多舞伴卡片";
   }
   if (elements.loadNote) {
-    if (state.hasMoreProfiles) elements.loadNote.textContent = "每次只載入 12 張卡片，以節省免費額度。";
+    if (state.hasMoreProfiles) elements.loadNote.textContent = "每次顯示 12 張卡片。";
     else elements.loadNote.textContent = "已載入全部可公開的舞伴卡片。";
   }
 }
@@ -427,7 +429,7 @@ async function renderMatches() {
   const accepted = state.requests.filter((request) => request.status === "accepted");
   if (!accepted.length) {
     elements.successList.innerHTML =
-      '<p class="match-empty">還沒有配對成功。當對方接受邀請後，聯絡方式會出現在這裡。</p>';
+      '<p class="match-empty">還沒有配對成功。互相邀請或對方接受邀請後，聯絡方式會出現在這裡。</p>';
     return;
   }
 
@@ -511,7 +513,16 @@ elements.logout.addEventListener("click", () => {
   google.accounts.id.disableAutoSelect();
   leaveApp();
 });
-$("#match-refresh").addEventListener("click",()=>refresh().catch(e=>setStatus(e.message,"error")));
+$("#match-refresh").addEventListener("click", async () => {
+  const previous = state.pair;
+  try {
+    await refresh();
+    if (!previous && state.pair) {
+      switchTab("matches");
+      setStatus("配對成功！現在可以查看彼此的聯絡方式。", "success");
+    }
+  } catch (e) { setStatus(e.message,"error"); }
+});
 
 $$("[data-match-tab]").forEach((button) => {
   button.addEventListener("click", () => switchTab(button.dataset.matchTab));
@@ -620,6 +631,8 @@ elements.profileGrid.addEventListener("click", (event) => {
   state.selectedRecipientId = profile.id;
   elements.dialogName.textContent = `邀請「${profile.nickname}」一起參加`;
   elements.dialogMessage.value = "";
+  elements.sendRequest.textContent = state.requests.some(r => r.senderId === profile.id && r.status === "pending")
+    ? "回邀並配對" : "送出邀請";
   elements.dialog.showModal();
 });
 
@@ -642,7 +655,10 @@ elements.sendRequest.addEventListener("click", async () => {
     );
     elements.dialog.close();
     await refresh();
-    switchTab("inbox");
+    if (state.pair) {
+      switchTab("matches");
+      setStatus("你們互相邀請，已配對成功！", "success");
+    } else switchTab("inbox");
   } catch (error) {
     setStatus(error.message || "邀請送出失敗。", "error");
   } finally {

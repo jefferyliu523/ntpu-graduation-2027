@@ -64,7 +64,8 @@ async function handle(db, identity, action, data) {
     const [own, cards, invites, pair] = await db.batch([
       q("SELECT id,nickname,department,intro,active,edit_count AS editCount FROM profiles WHERE id=?",id),
       page(""),
-      q(`SELECT r.id,r.sender AS senderId,r.recipient AS recipientId,r.status,r.message,p.nickname
+      q(`SELECT r.id,r.sender AS senderId,r.recipient AS recipientId,
+         CASE WHEN r.mutual_of IS NOT NULL THEN 'mutual' ELSE r.status END AS status,r.message,p.nickname
          FROM requests r JOIN profiles p ON p.id=CASE WHEN r.sender=? THEN r.recipient ELSE r.sender END
          WHERE r.sender=? OR r.recipient=? ORDER BY r.updated_at`,id,id,id),
       q("SELECT partner_id AS partnerId,c.type,c.value FROM pairings JOIN contacts c ON c.id=partner_id WHERE user_id=?",id)

@@ -21,12 +21,18 @@ assert.throws(()=>invite('d','a'),/unavailable/);
 invite('c','d');
 db.exec("UPDATE requests SET status='unmatched' WHERE id='ab'");
 assert.deepEqual(available(),['a','b','c','d']);
+const mutual = readFileSync(new URL('./migrations/0002_mutual.sql',import.meta.url),'utf8');
+invite('d','c');
+db.exec(mutual);
+assert.deepEqual(available(),['a','b']);
+assert.equal(db.prepare("SELECT count(*) n FROM requests WHERE status='accepted'").get().n,1);
 db.close();
 
 // Run the Worker against in-memory SQLite and synthetic Google signatures.
 import worker from './worker.mjs';
 const testDb = new DatabaseSync(':memory:');
 testDb.exec(readFileSync(new URL('./migrations/0001_matching.sql',import.meta.url),'utf8'));
+testDb.exec(mutual);
 const env = { GOOGLE_CLIENT_ID:'test', DB:{
   prepare(sql) {
     const stmt = testDb.prepare(sql);
@@ -81,6 +87,20 @@ assert.equal((await call('c')).profiles.length,0);
 assert.equal((await call('c')).pair,null);
 await call('a','respond',{id,status:'unmatched'});
 assert.equal((await call('b')).pair,null);
+const sender = (await call('a')).user.uid;
+await call('c','invite',{recipient});
+await call('a','invite',{recipient});
+await call('b','invite',{recipient:sender});
+const paired = await call('a');
+assert.equal(paired.pair.partnerId,recipient);
+assert.equal((await call('b')).pair.partnerId,sender);
+assert.equal(paired.requests.filter(r=>r.status==='accepted').length,1);
+assert.equal(paired.requests.filter(r=>r.status==='mutual').length,1);
+assert.equal((await call('c')).requests.some(r=>r.status==='pending'),false);
+await call('b','invite',{recipient:sender},409);
+await call('a','respond',{id:paired.requests.find(r=>r.status==='accepted').id,status:'unmatched'});
+await call('b','invite',{recipient:sender});
+assert.equal((await call('a')).pair,null);
 testDb.exec("INSERT INTO members(id,email) VALUES('old','legacy@gm.ntpu.edu.tw')");
 const oldEmail = {email:'legacy@gm.ntpu.edu.tw'};
 await call('bad','load',{},401,{...oldEmail,email_verified:false});
