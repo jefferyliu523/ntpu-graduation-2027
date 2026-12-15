@@ -1,6 +1,7 @@
 // Always enter at the top instead of restoring a previous browser position.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const resetScrollPosition = () => {
+  if (location.hash) return;
   const root = document.documentElement;
   const previousBehavior = root.style.scrollBehavior;
   root.style.scrollBehavior = 'auto';
@@ -17,6 +18,7 @@ document.querySelectorAll('[data-content]').forEach(element => {
 document.querySelectorAll('[data-purchase-link]').forEach(link => {
   if (content.purchaseUrl) {
     link.href = content.purchaseUrl;
+    link.textContent = '前往購買 →';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.removeAttribute('aria-disabled');

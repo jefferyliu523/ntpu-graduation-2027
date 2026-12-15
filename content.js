@@ -14,6 +14,7 @@ window.PROM_CONTENT = {
     }
   ],
   purchaseUrl: '',
+  voteApiUrl: '',
   registration: '報名尚未開放。正式日期、票價與報名連結將由主辦單位確認後更新於此。',
   products: {
     cupSleeve: { title: 'Happy Graduation 杯套', description: '米白色布面杯套搭配長提把，印有 Happy Graduation 2027 與畢業角色圖案。' },

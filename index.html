@@ -11,26 +11,19 @@
   <link rel="stylesheet" href="experience.css">
   <link rel="stylesheet" href="match.css">
   <link rel="stylesheet" href="pages.css?v=20261207b">
-  <script src="content.js?v=20261207" defer></script>
+  <script src="content.js?v=ticket-1" defer></script>
   <script src="countdown.js?v=20261207" defer></script>
-  <script src="app.js?v=20261207" defer></script>
+  <script src="app.js?v=ticket-1" defer></script>
+  <link rel="stylesheet" href="ticket-layout.css?v=1">
+  <script defer src="ticket-layout.js?v=1"></script>
 </head>
 <body class="home-page">
   <a class="skip" href="#main">跳至主要內容</a>
-  <div class="announcement">A NIGHT TO REMEMBER · 我們的青春，還有一首歌的時間</div>
-  <header>
-    <a class="brand" href="index.html">✦ LAST DANCE <small>GRADUATION SOCIAL CLUB</small></a>
-    <nav aria-label="主要導覽">
-      <a href="event.html">舞會資訊</a>
-      <a href="culture.html">舞會文化</a>
-      <a href="goods.html">紀念周邊</a>
-      <a href="match.html">找舞伴</a>
-      <a href="vote.html">舞王舞后</a>
-      <a class="nav-ticket registration-link" href="registration.html">立即報名 <span>✦</span></a>
-    </nav>
-  </header>
+  <div class="announcement">國立臺北大學 116 級畢業舞會 · NTPU GRADUATION SOCIAL CLUB · CLASS OF 2027</div>
+  <header class="ticket-header"><div class="ticket-mast"><a class="mast-logo" href="index.html" aria-label="ONE LAST DANCE 首頁">ONE LAST<br><em>DANCE</em></a><div class="mast-art" aria-hidden="true"><span>✦</span><i></i><span>✧</span></div><div class="mast-actions"><button type="button" data-ticket-info>✦ 舞會票根</button><a href="registration.html">立即報名 →</a><a href="vote.html">舞王舞后</a></div></div><nav class="ticket-tabs" aria-label="主要導覽"><a href="registration.html"><span>01 <b>ADMIT ONE</b></span> 門票</a><a href="event.html"><span>02 <b>VENUE</b></span> 場地裝潢</a><a href="culture.html"><span>03 <b>DRESS CODE</b></span> 穿搭</a><a href="goods.html"><span>04 <b>SOUVENIRS</b></span> 周邊</a><a href="match.html"><span>05 <b>DATE CARD</b></span> 找舞伴</a></nav></header>
 
   <main id="main">
+    <section class="countdown-board section" data-countdown></section>
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">THE GRADUATION EDITION / 畢業特別企劃</p>
@@ -47,7 +40,7 @@
 
     <div class="marquee" aria-hidden="true">GOOD FRIENDS <span>✦</span> GREAT MUSIC <span>✦</span> LAST DANCE <span>✦</span> FOREVER YOUNG <span>✦</span> GOOD FRIENDS <span>✦</span> GREAT MUSIC <span>✦</span> LAST DANCE <span>✦</span> FOREVER YOUNG</div>
 
-    <section class="countdown-board section" data-countdown></section>
+
 
     <section class="home-directory section">
       <div class="section-heading">
@@ -70,6 +63,6 @@
     </section>
   </main>
 
-  <footer><a class="brand" href="index.html">✦ LAST DANCE</a><p>2027 臺北大學畢業舞會</p><span>MADE FOR OUR MEMORIES.</span></footer>
+  <footer><a class="brand" href="index.html">✦ LAST DANCE</a><p>2027 臺北大學畢業舞會</p><span>MADE FOR OUR MEMORIES.</span><a class="footer-faq" href="event.html#faq">服務台 FAQ ↗</a></footer>
 </body>
 </html>

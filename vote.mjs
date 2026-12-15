@@ -1,5 +1,5 @@
-// 部署好你自己的 Cloudflare Worker 後，將網址貼在這裡（結尾不要加斜線）
-const VOTE_API_BASE = "https://ntpu-grad-2027-vote.你的子網域.workers.dev";
+const VOTE_API_BASE = window.PROM_CONTENT?.voteApiUrl?.replace(/\/$/, "") || "";
+const closed = "票選與提名尚未開放。";
 
 const state = {
   activeCategory: "king",
@@ -11,14 +11,6 @@ const state = {
 const studentIdInput = document.getElementById("global-student-id");
 const toastEl = document.getElementById("global-toast");
 const nominatePanel = document.getElementById("nominate-panel");
-
-// 自動帶入上次輸入的學號，方便連續投舞王與舞后
-const savedId = localStorage.getItem("ntpu_grad2027_sid");
-if (savedId) studentIdInput.value = savedId;
-
-studentIdInput.addEventListener("input", () => {
-  localStorage.setItem("ntpu_grad2027_sid", studentIdInput.value.trim());
-});
 
 function showToast(message, isError = false) {
   toastEl.textContent = message;
@@ -58,6 +50,10 @@ document.getElementById("search-candidate").addEventListener("input", (e) => {
 // 從後端載入最新候選人與票數
 async function fetchCandidates() {
   const listEl = document.getElementById("candidate-list");
+  if (!VOTE_API_BASE) {
+    renderList();
+    return;
+  }
   try {
     const res = await fetch(`${VOTE_API_BASE}/api/candidates`);
     if (!res.ok) throw new Error("API error");
@@ -70,12 +66,13 @@ async function fetchCandidates() {
     document.getElementById("queen-count").textContent = state.queen.length;
     renderList();
   } catch (err) {
-    listEl.innerHTML = `<p class="vote-status-text">無法載入候選人名單，請確認 <code>vote.mjs</code> 中的 Worker 網址是否已正確設定。</p>`;
+    listEl.innerHTML = `<p class="vote-status-text">目前無法載入候選人名單，請稍後重試。</p>`;
   }
 }
 
 function renderList() {
   const listEl = document.getElementById("candidate-list");
+  if (!VOTE_API_BASE) { listEl.textContent = closed; return; }
   const fullList = state[state.activeCategory] || [];
   const totalVotes = fullList.reduce((sum, c) => sum + Number(c.vote_count || 0), 0);
 
@@ -146,6 +143,7 @@ function renderList() {
 
 // 送出投票
 async function handleVote(candidateId, candidateName, btnEl) {
+  if (!VOTE_API_BASE) return;
   const voterId = studentIdInput.value.trim();
   if (!/^\d{9}$/.test(voterId)) {
     showToast("請先在上方輸入你的 9 碼數字學號，再點擊投票！", true);
@@ -184,6 +182,7 @@ async function handleVote(candidateId, candidateName, btnEl) {
 // 送出提名
 document.getElementById("nominate-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!VOTE_API_BASE) return;
   const nominatorId = studentIdInput.value.trim();
   if (!/^\d{9}$/.test(nominatorId)) {
     showToast("請先在上方輸入你的 9 碼數字學號，才能送出提名！", true);
@@ -229,4 +228,10 @@ document.getElementById("nominate-form").addEventListener("submit", async (e) =>
   }
 });
 
+if (!VOTE_API_BASE) {
+  for (const id of ["global-student-id", "toggle-nominate-btn", "submit-nominate-btn", "search-candidate"]) {
+    document.getElementById(id).disabled = true;
+  }
+  showToast(closed);
+}
 fetchCandidates();
