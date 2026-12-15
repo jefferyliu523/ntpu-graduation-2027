@@ -1,8 +1,8 @@
-:root { --paper:#faf7ef; --ink:#202c2b; --blue:#d8e9e8; --rule:#c2cbc4; --accent:#24595d; --white:#fffdf7; }
+:root { --paper:#f9f5e7; --ink:#191915; --blue:#a6d5de; --rule:#8f8a7c; --accent:#292923; --white:#fffdf7; }
 body {
   color:var(--ink);
   background-color:var(--paper);
-  background-image:linear-gradient(#24595d08 1px,transparent 1px),linear-gradient(90deg,#24595d08 1px,transparent 1px);
+  background-image:linear-gradient(#514d3c14 1px,transparent 1px),linear-gradient(90deg,#514d3c14 1px,transparent 1px);
   background-size:56px 56px;
 }
 body .announcement { background:var(--paper); color:var(--ink); border-block-end:4px double var(--rule); padding:9px 12px; font-size:clamp(10px,1.4vw,14px); }
@@ -12,11 +12,11 @@ body .ticket-header { position:relative; inset:auto; z-index:2; display:block; m
 .mast-logo em { color:var(--blue); -webkit-text-stroke:1px var(--ink); font-style:normal; font-size:1.18em; }
 .mast-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
 .mast-actions > *, .footer-faq,.product-detail { background:var(--paper); color:var(--ink); border:1px solid var(--rule); padding:7px 10px; text-decoration:none; font:inherit; font-size:13px; font-weight:800; cursor:pointer; border-radius:5px; }
-.mast-actions button,.mast-actions a[href="registration.html"] { background:var(--blue); }
+.ticket-mast .mast-registration { background:var(--blue); border-color:var(--ink); white-space:nowrap; }
 body .ticket-header .ticket-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:0; padding:0 10px; gap:3px; overflow:visible; width:100%; }
 body .ticket-header .ticket-tabs a { display:grid; place-content:center; text-align:center; position:relative; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:14px 14px 0 0; padding:9px 2px 8px; min-height:44px; min-width:0; font-size:clamp(11px,1.4vw,15px); line-height:1.15; text-decoration:none; }
 .ticket-tabs a::before { content:""; position:absolute; inset:4px 5px 0; border:0; border-radius:10px 10px 0 0; pointer-events:none; }
-body .ticket-header .ticket-tabs a[aria-current="page"] { color:var(--white); background:var(--accent); }
+body .ticket-header .ticket-tabs a[aria-current="page"] { color:var(--ink); background:var(--blue); }
 body .ticket-header .ticket-tabs a::after { display:none; }
 body #main { max-width:1150px; width:calc(100% - 24px); margin:0 auto 24px; padding:10px; background:var(--paper); border:1px solid var(--rule); border-radius:12px; box-shadow:0 6px 24px #202c2b0c; }
 body #main > section { max-width:none; }
@@ -46,11 +46,12 @@ body .venue-layout { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:c
 .venue-zones summary { cursor:pointer; font-weight:800; }
 .venue-zones p { margin:6px 0 0; font-size:14px; }
 html:has(.ticket-header) { scroll-padding-top:12px; }
-body .products { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-body .products article { display:grid; grid-template-columns:40% 1fr; align-items:center; background:var(--paper); border:1px solid var(--rule); min-width:0; }
-body .products .product-art { aspect-ratio:1; height:auto; min-height:0; background:#eee8d8; }
-body .products .product-art img { object-fit:contain; }
-body .products .product-info { padding:8px; min-width:0; }
+body .products { grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,2vw,22px); }
+body .products article { display:flex; flex-direction:column; background:var(--white); border:1px solid var(--rule); min-width:0; overflow:hidden; border-radius:6px; }
+body .products .product-art { display:block; position:relative; width:100%; aspect-ratio:1; height:auto; min-height:0; padding:0; border:0; border-radius:0; background:#eee8d8; cursor:pointer; }
+body .products .product-art img { display:block; width:100%; height:100%; object-fit:contain; }
+body .products .product-art:focus-visible { outline-offset:-4px; }
+body .products .product-info { padding:10px 12px; min-width:0; justify-content:center; text-align:center; }
 body .product-info h3 { font-size:clamp(13px,1.6vw,18px); }
 .product-detail { margin-block-start:6px; background:var(--blue); }
 .ticket-modal { width:min(700px,calc(100% - 28px)); max-height:90dvh; background:var(--paper); color:var(--ink); border:1px solid var(--rule); border-radius:10px; padding:clamp(12px,4vw,27px); }
@@ -61,7 +62,7 @@ body .product-info h3 { font-size:clamp(13px,1.6vw,18px); }
 .ticket-modal .mast-actions { margin-top:12px; }
 body #main .section-heading p,body #main .section-copy { color:var(--ink); }
 body #main .button,body #main .match-tabs button[aria-selected="true"],body #main .vote-btn-primary { background:var(--accent); color:var(--white); border-color:var(--accent); box-shadow:none; }
-body #main .button:not(:disabled):not([aria-disabled="true"]):hover,body #main .vote-btn-primary:not(:disabled):hover { background:#19484c; color:var(--white); }
+body #main .button:not(:disabled):not([aria-disabled="true"]):hover,body #main .vote-btn-primary:not(:disabled):hover { background:var(--blue); color:var(--ink); }
 body #main .button[aria-disabled="true"],body #main button:disabled { opacity:.68; cursor:default; }
 body #main .match-secondary,body #main .product-detail { background:var(--white); color:var(--accent); border-color:var(--rule); box-shadow:none; }
 body #main .match-status:not([data-tone]), body #main .match-status[data-tone="success"] { background:var(--accent); color:var(--white); }
@@ -71,8 +72,8 @@ body #main .closing :is(a,i) { color:var(--white); }
 .ticket-header a:focus-visible,.ticket-header button:focus-visible,#main button:focus-visible { outline:3px solid #107382; outline-offset:2px; }
 @media(max-width:760px) {
   body .venue-layout { grid-template-columns:1fr; }
-    .ticket-mast { gap:10px; padding:12px; min-height:96px; }
-      .mast-actions { gap:5px; }
+  .ticket-mast { gap:10px; padding:12px; min-height:96px; }
+  .mast-actions { gap:5px; }
   .mast-actions > * { padding:5px 6px; font-size:11px; }
   .ticket-tabs b { display:none; }
   body .ticket-header .ticket-tabs a { display:block; padding-block:12px; font-size:clamp(10px,2.8vw,14px); }
