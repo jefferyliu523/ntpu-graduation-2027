@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#79d8d5">
+  <meta name="description" content="THE LAST DANCE 2027 臺北大學畢業舞會 — 舞王舞后入圍票選與即時提名。">
+  <title>舞王舞后票選｜THE LAST DANCE 2027 畢業舞會</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="pages.css?v=20261207b">
+  <link rel="stylesheet" href="vote.css?v=20261215">
+  <script src="content.js?v=20261207" defer></script>
+  <script src="app.js?v=20261207" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳至主要內容</a>
+  <div class="announcement">A NIGHT TO REMEMBER · 我們的青春，還有一首歌的時間</div>
+  <header>
+    <a class="brand" href="index.html">✦ LAST DANCE <small>GRADUATION SOCIAL CLUB</small></a>
+    <nav aria-label="主要導覽">
+      <a href="event.html">舞會資訊</a>
+      <a href="culture.html">舞會文化</a>
+      <a href="goods.html">紀念周邊</a>
+      <a href="match.html">找舞伴</a>
+      <a href="vote.html" aria-current="page">舞王舞后</a>
+      <a class="nav-ticket registration-link" href="registration.html">立即報名 <span>✦</span></a>
+    </nav>
+  </header>
+
+  <main id="main" class="vote-wrapper">
+    <section class="vote-hero">
+      <p class="eyebrow">PROM KING &amp; QUEEN / 舞王舞后票選</p>
+      <h1>選出今晚最耀眼的主角</h1>
+      <p class="vote-intro">
+        各組票數最高<strong>前 5 名</strong>將正式入圍決選！開放全校同學即時提名心目中的人選，
+        每位同學（依 9 碼學號驗證）可投<strong>舞王 1 票</strong>與<strong>舞后 1 票</strong>。
+      </p>
+    </section>
+
+    <!-- 學號驗證與提名開關 -->
+    <section class="vote-action-bar">
+      <div class="vote-id-box">
+        <label for="global-student-id">你的學號（投票與提名共用驗證）</label>
+        <input
+          type="text"
+          id="global-student-id"
+          placeholder="請輸入 9 碼學號（例：4112XXXXX）"
+          maxlength="9"
+          inputmode="numeric"
+        >
+      </div>
+      <button type="button" id="toggle-nominate-btn" class="vote-btn-outline">
+        ＋ 我要提名新候選人
+      </button>
+    </section>
+
+    <div id="global-toast" class="vote-toast" role="status" aria-live="polite"></div>
+
+    <!-- 即時提名表單 -->
+    <section id="nominate-panel" class="vote-nominate-panel hidden">
+      <h2>提名舞會入圍候選人</h2>
+      <form id="nominate-form" class="vote-nominate-form">
+        <div class="vote-form-row">
+          <label>
+            提名組別 *
+            <select id="nom-category" required>
+              <option value="king">👑 舞王（Prom King）</option>
+              <option value="queen">👸 舞后（Prom Queen）</option>
+            </select>
+          </label>
+          <label>
+            候選人姓名 *
+            <input type="text" id="nom-name" placeholder="例：王小明" maxlength="20" required>
+          </label>
+          <label>
+            候選人系級 *
+            <input type="text" id="nom-dept" placeholder="例：通訊四" maxlength="20" required>
+          </label>
+        </div>
+        <label>
+          推薦亮點 / 宣言（選填，最多 100 字）
+          <input type="text" id="nom-bio" placeholder="例：全場最會帶動氣氛、舞步超炸！" maxlength="100">
+        </label>
+        <div class="vote-form-actions">
+          <button type="submit" id="submit-nominate-btn" class="vote-btn-primary">
+            確認送出提名並加入名單 ✦
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 組別切換與搜尋 -->
+    <section class="vote-board-controls">
+      <div class="vote-tabs" role="tablist">
+        <button type="button" class="vote-tab-btn active" data-category="king">
+          👑 舞王候選名單（<span id="king-count">0</span>）
+        </button>
+        <button type="button" class="vote-tab-btn" data-category="queen">
+          👸 舞后候選名單（<span id="queen-count">0</span>）
+        </button>
+      </div>
+      <input
+        type="search"
+        id="search-candidate"
+        class="vote-search-input"
+        placeholder="搜尋候選人姓名或系級..."
+      >
+    </section>
+
+    <!-- 候選人即時排行榜 -->
+    <section id="candidate-list" class="vote-candidate-list">
+      <p class="vote-status-text">正在載入最新票數...</p>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand" href="index.html">✦ LAST DANCE</a>
+    <p>2027 臺北大學畢業舞會</p>
+    <span>MADE FOR OUR MEMORIES.</span>
+  </footer>
+
+  <script type="module" src="vote.mjs"></script>
+</body>
+</html>
