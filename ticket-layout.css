@@ -9,6 +9,7 @@ body .announcement { background:var(--paper); color:var(--ink); border-block-end
 body .ticket-header { position:relative; inset:auto; z-index:2; display:block; max-width:1150px; margin:auto; padding:0; background:transparent; border:0; box-shadow:none; }
 .ticket-mast { display:grid; grid-template-columns:1fr auto; align-items:center; gap:24px; min-height:104px; padding:12px 16px; }
 .mast-logo { color:var(--ink); text-decoration:none; font:bold clamp(26px,4.4vw,49px)/.87 Impact,'Arial Narrow',sans-serif; letter-spacing:-.035em; }
+.ticket-mast .mast-logo { justify-self:start; padding:.23em .27em .2em; border:1px solid var(--ink); background:var(--paper); }
 .mast-logo em { color:var(--blue); -webkit-text-stroke:1px var(--ink); font-style:normal; font-size:1.18em; }
 .mast-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
 .mast-actions > *, .footer-faq,.product-detail { background:var(--paper); color:var(--ink); border:1px solid var(--rule); padding:7px 10px; text-decoration:none; font:inherit; font-size:13px; font-weight:800; cursor:pointer; border-radius:5px; }
