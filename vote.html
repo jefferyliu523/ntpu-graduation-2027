@@ -9,40 +9,53 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="pages.css?v=20261207b">
-  <link rel="stylesheet" href="vote.css?v=20261215">
-  <script src="content.js?v=ticket-1" defer></script>
-  <script src="app.js?v=ticket-1" defer></script>
-  <link rel="stylesheet" href="ticket-layout.css?v=5">
-  <script defer src="ticket-layout.js?v=1"></script>
-<script defer src="countdown.js?v=20261207"></script></head>
+  <link rel="stylesheet" href="vote.css?v=20261217">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="content.js?v=20261207" defer></script>
+  <script src="app.js?v=20261207" defer></script>
+</head>
 <body>
   <a class="skip" href="#main">跳至主要內容</a>
-  <div class="announcement">國立臺北大學 116 級畢業舞會 · NTPU GRADUATION SOCIAL CLUB · CLASS OF 2027</div>
-  <header class="ticket-header"><div class="ticket-mast"><a class="mast-logo" href="index.html" aria-label="ONE LAST DANCE 首頁">ONE LAST<br><em>DANCE</em></a><div class="mast-actions"><a class="mast-registration" href="registration.html">立即報名 →</a><button type="button" data-ticket-info>舞會票根</button><a href="vote.html" aria-current="page">舞王舞后</a></div></div><nav class="ticket-tabs" aria-label="主要導覽"><a href="registration.html"><span>01 <b>ADMIT ONE</b></span> 門票</a><a href="event.html"><span>02 <b>VENUE</b></span> 場地裝潢</a><a href="culture.html"><span>03 <b>DRESS CODE</b></span> 穿搭</a><a href="goods.html"><span>04 <b>SOUVENIRS</b></span> 周邊</a><a href="match.html"><span>05 <b>DATE CARD</b></span> 找舞伴</a></nav></header>
+  <div class="announcement">A NIGHT TO REMEMBER · 我們的青春，還有一首歌的時間</div>
+  <header>
+    <a class="brand" href="index.html">✦ LAST DANCE <small>GRADUATION SOCIAL CLUB</small></a>
+    <nav aria-label="主要導覽">
+      <a href="event.html">舞會資訊</a>
+      <a href="culture.html">舞會文化</a>
+      <a href="goods.html">紀念周邊</a>
+      <a href="match.html">找舞伴</a>
+      <a href="vote.html" aria-current="page">舞王舞后</a>
+      <a class="nav-ticket registration-link" href="registration.html">立即報名 <span>✦</span></a>
+    </nav>
+  </header>
 
   <main id="main" class="vote-wrapper">
-    <section class="countdown-board section" data-countdown></section>
     <section class="vote-hero">
       <p class="eyebrow">PROM KING &amp; QUEEN / 舞王舞后票選</p>
       <h1>選出今晚最耀眼的主角</h1>
       <p class="vote-intro">
-        各組票數最高<strong>前 5 名</strong>將正式入圍決選！開放全校同學即時提名心目中的人選，
-        每位同學（依 9 碼學號驗證）可投<strong>舞王 1 票</strong>與<strong>舞后 1 票</strong>。
+        各組票數最高<strong>前 5 名</strong>將正式入圍決選！為確保一人一票公平性，
+        請登入<strong>學校 Google 帳號（@gm.ntpu.edu.tw）</strong>進行驗證，每位同學可投<strong>舞王 1 票</strong>與<strong>舞后 1 票</strong>。
       </p>
     </section>
 
-    <!-- 學號驗證與提名開關 -->
+    <!-- 學校 Gmail 登入驗證與提名開關 -->
     <section class="vote-action-bar">
-      <div class="vote-id-box">
-        <label for="global-student-id">你的學號（投票與提名共用驗證）</label>
-        <input
-          type="text"
-          id="global-student-id"
-          placeholder="請輸入 9 碼學號（例：4112XXXXX）"
-          maxlength="9"
-          inputmode="numeric"
-        >
+      <div class="vote-auth-box">
+        <div id="auth-logged-out" class="vote-auth-state">
+          <span class="vote-auth-label">請使用學校專用信箱（@gm.ntpu.edu.tw）登入後投票：</span>
+          <div id="g_id_signin"></div>
+        </div>
+        <div id="auth-logged-in" class="vote-auth-state hidden">
+          <div class="vote-user-badge">
+            <span>✅ 已驗證校內身分：</span>
+            <strong id="user-email-display"></strong>
+          </div>
+          <div id="my-vote-status" class="vote-my-status">正在同步你的投票紀錄...</div>
+          <button type="button" id="logout-btn" class="vote-logout-btn">登出 / 切換帳號</button>
+        </div>
       </div>
+
       <button type="button" id="toggle-nominate-btn" class="vote-btn-outline">
         ＋ 我要提名新候選人
       </button>
@@ -83,7 +96,7 @@
       </form>
     </section>
 
-    <!-- 組別切換與搜尋 -->
+    <!-- 組別切換、搜尋與手動刷新 -->
     <section class="vote-board-controls">
       <div class="vote-tabs" role="tablist">
         <button type="button" class="vote-tab-btn active" data-category="king">
@@ -93,12 +106,17 @@
           👸 舞后候選名單（<span id="queen-count">0</span>）
         </button>
       </div>
-      <input
-        type="search"
-        id="search-candidate"
-        class="vote-search-input"
-        placeholder="搜尋候選人姓名或系級..."
-      >
+      <div class="vote-tools">
+        <input
+          type="search"
+          id="search-candidate"
+          class="vote-search-input"
+          placeholder="搜尋姓名或系級..."
+        >
+        <button type="button" id="refresh-btn" class="vote-refresh-btn" title="重新載入最新票數">
+          🔄 更新票數
+        </button>
+      </div>
     </section>
 
     <!-- 候選人即時排行榜 -->
@@ -111,8 +129,8 @@
     <a class="brand" href="index.html">✦ LAST DANCE</a>
     <p>2027 臺北大學畢業舞會</p>
     <span>MADE FOR OUR MEMORIES.</span>
-  <a class="footer-faq" href="event.html#faq">服務台 FAQ ↗</a></footer>
+  </footer>
 
-  <script type="module" src="vote.mjs?v=ticket-1"></script>
+  <script type="module" src="vote.mjs"></script>
 </body>
 </html>
