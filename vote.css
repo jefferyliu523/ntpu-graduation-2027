@@ -1,0 +1,310 @@
+.vote-wrapper {
+  max-width: 920px;
+  margin: 2.5rem auto 4.5rem;
+  padding: 0 1.25rem;
+}
+
+.vote-hero {
+  text-align: center;
+  margin-bottom: 2.25rem;
+}
+
+.vote-hero h1 {
+  margin: 0.35rem 0 0.85rem;
+}
+
+.vote-intro {
+  max-width: 640px;
+  margin: 0 auto;
+  opacity: 0.88;
+  line-height: 1.7;
+}
+
+/* 學號輸入與提名按鈕列 */
+.vote-action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.25rem 1.4rem;
+  border-radius: 14px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: rgba(121, 216, 213, 0.06);
+  margin-bottom: 0.75rem;
+}
+
+.vote-id-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  flex: 1;
+  min-width: 240px;
+}
+
+.vote-id-box label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.vote-id-box input,
+.vote-nominate-form input,
+.vote-nominate-form select,
+.vote-search-input {
+  padding: 0.72rem 0.95rem;
+  border-radius: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font-size: 0.95rem;
+}
+
+.vote-id-box input:focus,
+.vote-nominate-form input:focus,
+.vote-nominate-form select:focus,
+.vote-search-input:focus {
+  outline: 2px solid #79d8d5;
+  border-color: #79d8d5;
+}
+
+/* 按鈕樣式 */
+.vote-btn-primary {
+  padding: 0.72rem 1.3rem;
+  border-radius: 8px;
+  border: 1px solid #79d8d5;
+  background: #79d8d5;
+  color: #11181a;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.vote-btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.vote-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vote-btn-outline {
+  padding: 0.72rem 1.25rem;
+  border-radius: 8px;
+  border: 1px solid #79d8d5;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.vote-btn-outline:hover {
+  background: rgba(121, 216, 213, 0.16);
+}
+
+/* 提示訊息 */
+.vote-toast {
+  min-height: 1.5rem;
+  margin: 0.5rem 0 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #2c9e9a;
+}
+
+.vote-toast.error {
+  color: #e05252;
+}
+
+/* 展開式提名面板 */
+.vote-nominate-panel {
+  padding: 1.5rem;
+  border-radius: 14px;
+  border: 1.5px solid #79d8d5;
+  background: rgba(121, 216, 213, 0.09);
+  margin-bottom: 1.85rem;
+}
+
+.vote-nominate-panel.hidden {
+  display: none;
+}
+
+.vote-nominate-panel h2 {
+  margin: 0 0 1rem;
+  font-size: 1.18rem;
+}
+
+.vote-nominate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.vote-nominate-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.vote-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.9rem;
+}
+
+/* 排行榜控制列 */
+.vote-board-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.vote-tabs {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.vote-tab-btn {
+  padding: 0.65rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.vote-tab-btn.active {
+  background: #79d8d5;
+  color: #11181a;
+  border-color: #79d8d5;
+}
+
+/* 候選人卡片與排行榜 */
+.vote-candidate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.vote-candidate-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.15rem 1.35rem;
+  border-radius: 14px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  background: rgba(128, 128, 128, 0.04);
+}
+
+.vote-candidate-card.top5 {
+  border: 1.5px solid #79d8d5;
+  background: rgba(121, 216, 213, 0.1);
+}
+
+.vote-candidate-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.vote-candidate-header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.vote-rank-num {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.vote-top5-tag {
+  font-size: 0.76rem;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  background: #79d8d5;
+  color: #11181a;
+  font-weight: 800;
+}
+
+.vote-dept-tag {
+  font-size: 0.88rem;
+  opacity: 0.75;
+}
+
+.vote-candidate-bio {
+  margin: 0.45rem 0 0.7rem;
+  font-size: 0.92rem;
+  opacity: 0.85;
+  word-break: break-word;
+}
+
+.vote-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.2);
+  overflow: hidden;
+  max-width: 440px;
+}
+
+.vote-bar-fill {
+  height: 100%;
+  background: #79d8d5;
+  transition: width 0.35s ease;
+}
+
+.vote-candidate-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55rem;
+}
+
+.vote-stat {
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.vote-cutoff {
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.5rem 0;
+  border-top: 1px dashed #79d8d5;
+  border-bottom: 1px dashed #79d8d5;
+  opacity: 0.9;
+}
+
+.vote-status-text {
+  text-align: center;
+  padding: 2rem 1rem;
+  opacity: 0.75;
+}
+
+@media (max-width: 640px) {
+  .vote-candidate-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .vote-candidate-side {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(128, 128, 128, 0.18);
+    padding-top: 0.75rem;
+  }
+}
