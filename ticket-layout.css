@@ -77,11 +77,12 @@ body #main .dress-guide { color:var(--ink); }
 .dress-guide .dress-cards { margin-top:20px; }
 .dress-guide .dress-cards article { min-height:0; border:1px solid var(--rule); background:var(--white); }
 .dress-guide .dress-cards small { border-color:var(--rule); }
-.match-overview { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:start; gap:clamp(16px,4vw,42px); margin-bottom:20px; }
+.match-overview { display:flex; flex-direction:column; gap:16px; }
 .match-overview .match-heading { display:block; margin:0; }
-.match-overview h1 { font-size:clamp(28px,4vw,48px); line-height:1.15; margin:8px 0 12px; }
+.match-overview h2 { font-size:clamp(25px,3.5vw,39px); line-height:1.15; margin:8px 0 12px; }
 .match-overview .privacy-card { margin-top:16px; box-shadow:none; transform:none; border-color:var(--rule); }
-.match-overview .match-auth { background:var(--white); color:var(--ink); border-color:var(--rule); flex-direction:column; align-items:flex-start; gap:12px; }
+.match-overview .match-auth { background:var(--white); color:var(--ink); border-color:var(--rule); gap:12px; }
+.match-page #match-app { margin-top:16px; border-top:1px solid var(--ink); }
 .match-overview .match-auth p { color:var(--ink); }
 body #main .registration-choice,body #main .registration-choice .section-copy { color:var(--ink); }
 body #main .registration-paths article { border-color:var(--rule); min-width:0; }
@@ -91,7 +92,6 @@ body #main .registration-path-actions .button { display:inline-flex; justify-con
 body #main .registration-path-actions .registration-next-button { background:var(--white); color:var(--ink); }
 @media(max-width:760px) {
   body .venue-layout { grid-template-columns:1fr; }
-  .match-overview { grid-template-columns:1fr; }
   .ticket-mast { gap:10px; padding:12px; min-height:96px; }
   .mast-actions { gap:5px; }
   .mast-actions > * { padding:5px 6px; font-size:11px; }
