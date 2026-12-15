@@ -1,8 +1,0 @@
-name = "ntpu-grad-2027-vote"
-main = "worker.mjs"
-compatibility_date = "2026-01-01"
-
-[[d1_databases]]
-binding = "VOTE_DB"
-database_name = "ntpu-grad-2027-vote-db"
-database_id = "請替換為你建立D1資料庫後取得的_database_id"
