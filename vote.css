@@ -14,18 +14,18 @@
 }
 
 .vote-intro {
-  max-width: 640px;
+  max-width: 660px;
   margin: 0 auto;
   opacity: 0.88;
   line-height: 1.7;
 }
 
-/* 學號輸入與提名按鈕列 */
+/* Google 登入驗證與提名按鈕列 */
 .vote-action-bar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 1rem;
+  align-items: center;
+  gap: 1.25rem;
   flex-wrap: wrap;
   padding: 1.25rem 1.4rem;
   border-radius: 14px;
@@ -34,25 +34,65 @@
   margin-bottom: 0.75rem;
 }
 
-.vote-id-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
+.vote-auth-box {
   flex: 1;
-  min-width: 240px;
+  min-width: 260px;
 }
 
-.vote-id-box label {
-  font-size: 0.88rem;
+.vote-auth-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.vote-auth-state.hidden {
+  display: none;
+}
+
+.vote-auth-label {
+  font-size: 0.9rem;
   font-weight: 600;
   opacity: 0.9;
 }
 
-.vote-id-box input,
+.vote-user-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+}
+
+.vote-my-status {
+  font-size: 0.86rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(121, 216, 213, 0.14);
+  border: 1px solid rgba(121, 216, 213, 0.4);
+  font-weight: 600;
+}
+
+.vote-logout-btn {
+  padding: 0.32rem 0.72rem;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  opacity: 0.82;
+}
+
+.vote-logout-btn:hover {
+  opacity: 1;
+  border-color: #79d8d5;
+}
+
 .vote-nominate-form input,
 .vote-nominate-form select,
 .vote-search-input {
-  padding: 0.72rem 0.95rem;
+  padding: 0.7rem 0.9rem;
   border-radius: 8px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   background: rgba(255, 255, 255, 0.06);
@@ -60,7 +100,12 @@
   font-size: 0.95rem;
 }
 
-.vote-id-box input:focus,
+/* 修正 Windows 瀏覽器下拉選單反白難以辨識的問題 */
+.vote-nominate-form select option {
+  background-color: #161d1f;
+  color: #f4f7f7;
+}
+
 .vote-nominate-form input:focus,
 .vote-nominate-form select:focus,
 .vote-search-input:focus {
@@ -70,7 +115,7 @@
 
 /* 按鈕樣式 */
 .vote-btn-primary {
-  padding: 0.72rem 1.3rem;
+  padding: 0.7rem 1.25rem;
   border-radius: 8px;
   border: 1px solid #79d8d5;
   background: #79d8d5;
@@ -87,8 +132,15 @@
 }
 
 .vote-btn-primary:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
+}
+
+.vote-btn-primary.vote-btn-voted {
+  background: transparent;
+  color: #2c9e9a;
+  border-color: #2c9e9a;
+  opacity: 1;
 }
 
 .vote-btn-outline {
@@ -171,6 +223,30 @@
   display: flex;
   gap: 0.6rem;
   flex-wrap: wrap;
+}
+
+.vote-tools {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.vote-refresh-btn {
+  padding: 0.68rem 0.95rem;
+  border-radius: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vote-refresh-btn:hover {
+  border-color: #79d8d5;
+  background: rgba(121, 216, 213, 0.12);
 }
 
 .vote-tab-btn {
