@@ -321,6 +321,14 @@ async function handleVote(candidateId, candidateName, btnEl) {
     return;
   }
 
+  const categoryLabel = state.activeCategory === "king" ? "👑 舞王" : "👸 舞后";
+  const isConfirmed = window.confirm(
+    `確定要將「${categoryLabel}」的一票投給【${candidateName}】嗎？\n\n⚠️ 提醒：每組僅限投 1 票，送出後即無法更改或反悔，請謹慎確認！`
+  );
+  if (!isConfirmed) {
+    return;
+  }
+
   btnEl.disabled = true;
   showToast(`正在驗證身分並送出投給「${candidateName}」的選票...`);
 
