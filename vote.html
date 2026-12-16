@@ -15,7 +15,7 @@
   <script src="app.js?v=20261207" defer></script>
   <link rel="stylesheet" href="ticket-layout.css?v=10">
   <script src="countdown.js?v=20261207" defer></script>
-  <script src="browser-login.js?v=1" defer></script>
+  <script src="browser-login.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">跳至主要內容</a>
@@ -43,8 +43,9 @@
           <span class="vote-auth-label">請使用學校專用信箱（@gm.ntpu.edu.tw）登入後投票：</span>
           <div id="g_id_signin"></div>
           <div class="browser-login-help" data-browser-login>
-  <p>如果在 LINE、Instagram 或 Google App 裡無法登入，請複製這頁網址，開啟手機上的瀏覽器，再貼到網址列。Android 可用 Samsung Internet 或 Chrome，iPhone 可用 Safari。</p>
+  <p>從 LINE 開啟時，請在聊天室點「LINE 專用連結」。若從 Google 或 Instagram App 開啟後無法登入，可複製本頁網址，貼到手機瀏覽器的網址列，例如 Samsung Internet 或 Safari。</p>
   <button type="button" class="browser-login-copy">複製本頁網址</button>
+  <button type="button" class="browser-login-copy" data-line-link>複製 LINE 專用連結</button>
   <label class="browser-login-manual" hidden>本頁網址 <input type="url" readonly></label>
   <span class="browser-login-status" role="status"></span>
 </div>
