@@ -36,7 +36,7 @@ const elements = {
 };
 
 if (!elements.status) {
-  throw new Error("找不到舞伴配對區，請確認 index.html 已加入 #match。");
+    throw new Error("找不到舞伴配對區。");
 }
 
 const state = {
@@ -95,7 +95,7 @@ function sendBlockMessage() {
         !isStalePendingRequest(request)
     )
   ) {
-    return "一次只能送出一個邀請，請等待對方接受或拒絕。";
+    return "你已送出一則待回覆的邀請。請到邀請匣撤回，或等對方回覆後再邀請。";
   }
   return "";
 }
@@ -119,7 +119,7 @@ function acceptanceBlockMessage(requestId) {
         request.status === "pending"
     )
   ) {
-    return "你已有一個送出的邀請正在等待回覆，需等對方拒絕後才能接受其他邀請。";
+    return "你有一則自己送出的邀請在等待回覆。請先撤回，或等對方回覆，再接受這則邀請。";
   }
   return "";
 }
@@ -192,9 +192,9 @@ function fillProfileForm() {
   form.intro.value = state.profile.intro || "";
   form.gender.value = state.profile.gender || "";
 
-    form.contactType.value = "";
-    form.contactValue.value = "";
-    form.contactValue.placeholder = "為安全起見，重新輸入後儲存";
+  form.contactType.value = "";
+  form.contactValue.value = "";
+  form.contactValue.placeholder = "修改卡片時請重新輸入";
   const editUsed = Number(state.profile.editCount || 0) >= 1;
   fields.forEach((field) => { field.disabled = editUsed; });
   elements.saveProfile.disabled = editUsed;
@@ -218,7 +218,7 @@ function populateDepartmentFilter() {
 function escapeHtml(value = "") {
   const node = document.createElement("div");
   node.textContent = value;
-  return node.innerHTML;
+  return node.innerHTML.replace(/"/g, "&quot;");
 }
 
 function canvasTextLines(context, text, maxWidth) {
@@ -337,6 +337,9 @@ function renderProfiles() {
   const keyword = elements.search.value.trim().toLowerCase();
   const department = elements.departmentFilter.value;
   const blockMessage = sendBlockMessage();
+  const outgoingNote = $("#match-outgoing-note");
+  outgoingNote.textContent = blockMessage;
+  outgoingNote.hidden = !blockMessage;
   const inviteLabel = isUserPaired(state.user.uid) || state.requests.some((request) => request.status === "accepted")
     ? "已配對，無法再邀請"
     : "等待目前邀請回覆";
@@ -361,7 +364,7 @@ function renderProfiles() {
           <h3>${escapeHtml(profile.nickname)}</h3>
           <p class="department">${escapeHtml(profile.department)}${profile.gender && profile.gender !== "不公開" ? " · " + escapeHtml(profile.gender) : ""}</p>
           <p class="intro">${escapeHtml(profile.intro)}</p>
-          <button class="button" type="button" data-invite="${profile.id}"${cardBlocked ? " disabled" : ""}>${buttonLabel}</button>
+          <button class="button" type="button" data-invite="${escapeHtml(profile.id)}"${cardBlocked ? " disabled" : ""}>${buttonLabel}</button>
         </article>`;
     })
     .join("");
@@ -403,20 +406,20 @@ function renderRequests() {
         const blockMessage = acceptanceBlockMessage(request.id);
         if (blockMessage) displayStatus = isUserPaired(request.senderId) ? "對方已配對" : "目前無法接受";
         actions = `<div class="request-actions">
-          ${blockMessage ? "" : `<button class="button" type="button" data-request-action="accepted" data-request-id="${request.id}">接受</button>`}
-          <button class="match-secondary" type="button" data-request-action="rejected" data-request-id="${request.id}">婉拒</button>
+          ${blockMessage ? `<small>${escapeHtml(blockMessage)}</small>` : `<button class="button" type="button" data-request-action="accepted" data-request-id="${escapeHtml(request.id)}">接受</button>`}
+          <button class="match-secondary" type="button" data-request-action="rejected" data-request-id="${escapeHtml(request.id)}">婉拒</button>
         </div>`;
       } else if (request.status === "pending" && !incoming) {
         if (isUserPaired(request.recipientId)) displayStatus = "對方已配對";
         actions = `<div class="request-actions">
-          <button class="match-secondary" type="button" data-request-action="withdrawn" data-request-id="${request.id}">解除邀請</button>
+          <button class="match-secondary" type="button" data-request-action="withdrawn" data-request-id="${escapeHtml(request.id)}">撤回邀請</button>
         </div>`;
       }
 
       return `
         <article class="request-card">
           <div>
-            <h4>${direction}「${escapeHtml(profileName(otherId))}」${request.gender && request.gender !== "不公開" ? "（" + escapeHtml(request.gender) + "）" : ""}</h4>
+            <h4>${direction}「${escapeHtml(request.nickname || profileName(otherId))}」${request.gender && request.gender !== "不公開" ? "（" + escapeHtml(request.gender) + "）" : ""}</h4>
             <p>${request.message ? escapeHtml(request.message) : "沒有附加訊息"}</p>
             <span class="request-status">${incoming ? "收到的邀請" : "送出的邀請"} · ${displayStatus}</span>
           </div>
@@ -451,7 +454,7 @@ async function renderMatches() {
               <span>${contact ? escapeHtml(contact.type) : "聯絡方式尚未填寫"}</span>
               <strong>${contact ? escapeHtml(contact.value) : "請稍後再確認"}</strong>
             </div>
-            <button class="match-secondary unmatch-button" type="button" data-unmatch="${request.id}">解除配對</button>
+            <button class="match-secondary unmatch-button" type="button" data-unmatch="${escapeHtml(request.id)}">解除配對</button>
           </div>
         </article>`;
     })
@@ -492,6 +495,7 @@ function leaveApp() {
   for (const el of [elements.requestList,elements.profileGrid,elements.successList,elements.userName,elements.userEmail,elements.saveNote]) el.textContent = "";
   elements.dialog.close();
   elements.app.hidden = elements.logout.hidden = true;
+  elements.auth.hidden = false;
   elements.login.hidden = false;
   setStatus("請使用北大 Google 帳號登入。");
 }
@@ -502,6 +506,7 @@ async function login({credential}) {
     token = credential;
     await refresh();
     elements.app.hidden = elements.logout.hidden = false;
+    elements.auth.hidden = true;
     switchTab(state.profile ? "browse" : "profile");
     if (!state.profile) setStatus("請先建立舞伴卡片。");
     const payload = credential.split(".")[1].replaceAll("-","+").replaceAll("_","/");
@@ -512,7 +517,7 @@ async function login({credential}) {
   }
 }
 elements.logout.addEventListener("click", () => {
-  google.accounts.id.disableAutoSelect();
+  window.google?.accounts?.id?.disableAutoSelect();
   leaveApp();
 });
 $("#match-refresh").addEventListener("click", async () => {
@@ -527,7 +532,11 @@ $("#match-refresh").addEventListener("click", async () => {
 });
 
 $$("[data-match-tab]").forEach((button) => {
-  button.addEventListener("click", () => switchTab(button.dataset.matchTab));
+  button.addEventListener("click", () => {
+    if (button.dataset.matchTab === "inbox") {
+      void openInbox();
+    } else switchTab(button.dataset.matchTab);
+  });
 });
 
 elements.editProfile.addEventListener("click", () => switchTab("profile"));
@@ -564,6 +573,7 @@ elements.shareProfile?.addEventListener("click", async () => {
 
 elements.loadMore?.addEventListener("click", async () => {
   if (state.loadingMoreProfiles || !state.hasMoreProfiles) return;
+  state.loadingMoreProfiles = true;
   try {
     elements.loadMore.disabled = true;
     elements.loadMore.textContent = "載入中…";
@@ -574,7 +584,9 @@ elements.loadMore?.addEventListener("click", async () => {
   } catch (error) {
     setStatus(error.message || "載入更多卡片失敗，請稍後再試。", "error");
   } finally {
+    state.loadingMoreProfiles = false;
     elements.loadMore.disabled = false;
+    elements.loadMore.textContent = "載入更多舞伴卡片";
   }
 });
 
@@ -584,6 +596,7 @@ elements.profileForm.elements.intro.addEventListener("input", (event) => {
 
 elements.profileForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (elements.saveProfile.disabled) return;
   const form = new FormData(elements.profileForm);
   if (state.profile && Number(state.profile.editCount || 0) >= 1) {
     setStatus("你的完整修改機會已經使用完畢。", "warning");
@@ -606,6 +619,7 @@ elements.profileForm.addEventListener("submit", async (event) => {
   };
 
   try {
+    elements.saveProfile.disabled = true;
     elements.saveNote.textContent = "儲存中…";
     await dataSource.saveProfile(profile, contact);
     await refresh();
@@ -614,6 +628,8 @@ elements.profileForm.addEventListener("submit", async (event) => {
   } catch (error) {
     elements.saveNote.textContent = "";
     setStatus(error.message || "儲存失敗，請稍後再試。", "error");
+  } finally {
+    elements.saveProfile.disabled = Number(state.profile?.editCount || 0) >= 1;
   }
 });
 
@@ -632,6 +648,7 @@ elements.profileGrid.addEventListener("click", (event) => {
     return;
   }
   state.selectedRecipientId = profile.id;
+  $("#match-invite-error").hidden = true;
   elements.dialogName.textContent = `邀請「${profile.nickname}」一起參加`;
   elements.dialogMessage.value = "";
   elements.sendRequest.textContent = state.requests.some(r => r.senderId === profile.id && r.status === "pending")
@@ -644,7 +661,9 @@ $$("[data-close-match-dialog]").forEach((button) => {
 });
 
 elements.sendRequest.addEventListener("click", async () => {
-  if (!state.selectedRecipientId) return;
+  if (!state.selectedRecipientId || elements.sendRequest.disabled) return;
+  const inviteError = $("#match-invite-error");
+  inviteError.hidden = true;
   try {
     const blockMessage = sendBlockMessage();
     if (blockMessage) throw new Error(blockMessage);
@@ -663,7 +682,11 @@ elements.sendRequest.addEventListener("click", async () => {
       setStatus("你們互相邀請，已配對成功！", "success");
     } else switchTab("inbox");
   } catch (error) {
-    setStatus(error.message || "邀請送出失敗。", "error");
+    const message = error.message || "邀請送出失敗。";
+    if (elements.dialog.open) {
+      inviteError.textContent = message;
+      inviteError.hidden = false;
+    } else setStatus(message, "error");
   } finally {
     elements.sendRequest.disabled = false;
   }
@@ -686,6 +709,7 @@ elements.requestList.addEventListener("click", async (event) => {
     await refresh();
     if (button.dataset.requestAction === "accepted") switchTab("matches");
   } catch (error) {
+    button.disabled = false;
     setStatus(error.message || "回覆邀請失敗。", "error");
   }
 });
@@ -710,7 +734,9 @@ elements.successList.addEventListener("click", async (event) => {
 function showInviteCount(count) {
   elements.inboxCount.textContent = count ? String(count) : "";
   $("#match-invite-notice").hidden = count === 0;
-  $("#match-invite-message").textContent = count ? `你有 ${count} 則待回覆的舞伴邀請。` : "";
+  const notice = $("#match-invite-message");
+  const message = count ? `你有 ${count} 則待回覆的舞伴邀請。` : "";
+  if (notice.textContent !== message) notice.textContent = message;
 }
 
 async function checkIncomingInvites() {
@@ -724,17 +750,19 @@ async function checkIncomingInvites() {
 }
 
 window.addEventListener("focus", checkIncomingInvites);
-window.setInterval(checkIncomingInvites, 90000);
-$("#match-open-inbox").addEventListener("click", async () => {
+window.setInterval(checkIncomingInvites, 180000);
+async function openInbox(scroll = false) {
+  switchTab("inbox");
   try {
     await dataSource.load();
+    populateDepartmentFilter();
     renderRequests();
     renderProfiles();
     await renderMatches();
-    switchTab("inbox");
-    elements.requestList.scrollIntoView({block:"nearest"});
+    if (scroll && !elements.requestList.closest("[hidden]")) elements.requestList.scrollIntoView({block:"nearest"});
   } catch (error) { setStatus(error.message, "error"); }
-});
+}
+$("#match-open-inbox").addEventListener("click", () => openInbox(true));
 $("#match-add-gender").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -758,7 +786,15 @@ $("#match-copy-link").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(loginUrl.href);
     setStatus("已複製網址，可以貼到手機的 Chrome 或 Safari。", "success");
-  } catch { window.prompt("請複製這個網址，再貼到外部瀏覽器。", loginUrl.href); }
+  } catch {
+    const manual = $("#match-manual-copy");
+    const input = manual.querySelector("input");
+    input.value = loginUrl.href;
+    manual.hidden = false;
+    input.focus();
+    input.select();
+    setStatus("請長按網址複製，再貼到 Chrome 或 Safari。");
+  }
 });
 
 leaveApp();

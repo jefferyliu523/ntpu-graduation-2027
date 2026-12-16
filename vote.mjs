@@ -134,28 +134,30 @@ async function handleCredentialResponse(response) {
   }
 }
 
-function initGoogleSignIn() {
+function initGoogleSignIn(attemptsLeft = 40) {
+  const mount = document.getElementById("g_id_signin");
   if (GOOGLE_CLIENT_ID.includes("請貼上")) {
-    document.getElementById("g_id_signin").innerHTML =
-      `<small style="color:#e05252;">尚未填入 GOOGLE_CLIENT_ID，請先至 vote.mjs 第 5 行設定。</small>`;
+    mount.textContent = "票選登入尚未開放。";
     return;
   }
 
   if (!window.google?.accounts?.id) {
-    setTimeout(initGoogleSignIn, 200);
+    if (attemptsLeft > 0) setTimeout(() => initGoogleSignIn(attemptsLeft - 1), 250);
+    else mount.textContent = "Google 登入未載入。請重新整理頁面，或複製網址到 Chrome 或 Safari 開啟。";
     return;
   }
 
   const initOptions = {
     client_id: GOOGLE_CLIENT_ID,
     callback: handleCredentialResponse,
+    use_fedcm_for_button: true,
   };
   if (ALLOWED_DOMAINS.length > 0) {
     initOptions.hd = ALLOWED_DOMAINS[0];
   }
 
   window.google.accounts.id.initialize(initOptions);
-  window.google.accounts.id.renderButton(document.getElementById("g_id_signin"), {
+  window.google.accounts.id.renderButton(mount, {
     theme: "outline",
     size: "large",
     text: "signin_with",
@@ -230,7 +232,7 @@ async function fetchCandidates() {
     renderMyVoteStatus();
     renderList();
   } catch (err) {
-    listEl.innerHTML = `<p class="vote-status-text">無法載入候選人名單，請確認 <code>vote.mjs</code> 中的 Google Apps Script 網址是否正確。</p>`;
+    listEl.innerHTML = `<p class="vote-status-text">暫時無法載入候選人名單，請按重新整理再試一次。</p>`;
   }
 }
 
@@ -249,8 +251,8 @@ function renderList() {
   const filtered = state.searchQuery
     ? rankedList.filter(
         (c) =>
-          c.name.toLowerCase().includes(state.searchQuery) ||
-          c.dept.toLowerCase().includes(state.searchQuery)
+          String(c.name ?? "").toLowerCase().includes(state.searchQuery) ||
+          String(c.dept ?? "").toLowerCase().includes(state.searchQuery)
       )
     : rankedList;
 
@@ -271,7 +273,7 @@ function renderList() {
       <button
         type="button"
         class="vote-btn-primary vote-action-btn"
-        data-id="${c.id}"
+        data-id="${escapeHtml(c.id)}"
         data-name="${escapeHtml(c.name)}"
       >
         投給 TA ✦
@@ -299,7 +301,7 @@ function renderList() {
           </div>
         </div>
         <div class="vote-candidate-side">
-          <span class="vote-stat">${c.vote_count} 票 (${percent}%)</span>
+          <span class="vote-stat">${escapeHtml(c.vote_count ?? 0)} 票 (${percent}%)</span>
           ${btnHtml}
         </div>
       </article>

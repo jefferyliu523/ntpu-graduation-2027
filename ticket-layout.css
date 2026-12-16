@@ -84,6 +84,11 @@ body #main .dress-guide { color:var(--ink); }
 .match-overview .match-auth { background:var(--white); color:var(--ink); border-color:var(--rule); gap:12px; }
 .match-page #match-app { margin-top:16px; border-top:1px solid var(--ink); }
 .match-page #match-invite-notice { background:var(--blue); color:var(--ink); }
+.match-page #match-outgoing-note { margin:0 0 12px; }
+.match-page #match-auth[hidden],.match-page #match-outgoing-note[hidden],.match-page #match-manual-copy[hidden] { display:none; }
+.match-page #match-manual-copy { width:100%; }
+.match-page #match-manual-copy input { display:block; width:100%; padding:8px; font:inherit; }
+.match-page #match-invite-error { color:#9c2635; }
 .match-page #match-invite-notice[hidden],.match-page #match-open-chrome[hidden],.match-page #match-add-gender[hidden] { display:none; }
 .match-page #match-add-gender select { font:inherit; padding:8px; margin:4px 0; }
 .match-overview .match-auth p { color:var(--ink); }
