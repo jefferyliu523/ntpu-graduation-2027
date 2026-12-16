@@ -776,27 +776,6 @@ $("#match-add-gender").addEventListener("submit", async event => {
   finally { button.disabled = false; }
 });
 
-const loginUrl = new URL("match.html", location.href);
-if (/Android/i.test(navigator.userAgent) && loginUrl.protocol === "https:") {
-  const chrome = $("#match-open-chrome");
-  chrome.href = `intent://${loginUrl.host}${loginUrl.pathname}#Intent;scheme=https;package=com.android.chrome;end`;
-  chrome.hidden = false;
-}
-$("#match-copy-link").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(loginUrl.href);
-    setStatus("已複製網址，可以貼到手機的 Chrome 或 Safari。", "success");
-  } catch {
-    const manual = $("#match-manual-copy");
-    const input = manual.querySelector("input");
-    input.value = loginUrl.href;
-    manual.hidden = false;
-    input.focus();
-    input.select();
-    setStatus("請長按網址複製，再貼到 Chrome 或 Safari。");
-  }
-});
-
 leaveApp();
 if (!apiOrigin || !googleClientId) {
   setStatus("配對服務尚未完成設定。","warning");
