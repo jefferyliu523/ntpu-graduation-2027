@@ -4,8 +4,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#79d8d5">
   <meta name="description" content="NTPU 2027 畢業舞會校內舞伴配對專區。"><title>找舞伴｜THE LAST DANCE</title>
   <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="match.css?v=20261208c"><link rel="stylesheet" href="pages.css?v=20261207b">
-  <script src="content.js?v=ticket-1" defer></script><script src="countdown.js?v=20261207" defer></script><script src="app.js?v=ticket-1" defer></script><script type="module" src="match.mjs?v=google-d1-2"></script>
-  <link rel="stylesheet" href="ticket-layout.css?v=6">
+  <script src="content.js?v=ticket-1" defer></script><script src="countdown.js?v=20261207" defer></script><script src="app.js?v=ticket-1" defer></script><script type="module" src="match.mjs?v=google-d1-3"></script>
+  <link rel="stylesheet" href="ticket-layout.css?v=7">
   <script defer src="ticket-layout.js?v=1"></script>
 </head>
 <body class="match-page">
@@ -25,10 +25,12 @@
       <div class="match-overview"><div class="match-heading"><div><p class="eyebrow">NTPU PROM MATCH</p><h2 id="match-title">找到一起赴約的人。</h2><p class="section-copy">互相邀請就會自動配對。你也可以把自己的舞伴卡片製作成圖片分享；圖片不包含聯絡方式。</p></div><aside class="privacy-card"><b>PRIVACY FIRST / 隱私優先</b><p>不公開真實姓名、學號與聯絡方式。你可以隨時暫停顯示自己的舞伴卡片。</p></aside></div>
 
       <div class="match-account"><div id="match-status" class="match-status" role="status">正在確認登入狀態…</div>
-      <div id="match-auth" class="match-auth"><div><span>NTPU MEMBERS ONLY</span><h3>先用學校 Google 帳號登入</h3><p>請使用 <strong>@gm.ntpu.edu.tw</strong> 帳號。</p></div><div class="match-auth-actions"><div id="match-login"></div><button id="match-logout" class="match-secondary" type="button" hidden>登出</button></div></div>
+      <div id="match-auth" class="match-auth"><div><span>NTPU MEMBERS ONLY</span><h3>先用學校 Google 帳號登入</h3><p>請使用 <strong>@gm.ntpu.edu.tw</strong> 帳號。</p><p>若從通訊軟體開啟，請用選單的「在瀏覽器開啟」，或複製網址到 Chrome 或 Safari。</p></div><div class="match-auth-actions"><div id="match-login"></div><a id="match-open-chrome" class="match-secondary" hidden>用 Chrome 開啟</a><button type="button" id="match-copy-link" class="match-secondary">複製登入網址</button><button id="match-logout" class="match-secondary" type="button" hidden>登出</button></div></div>
       </div></div>
 
       <div id="match-app" class="match-app" hidden>
+        <div id="match-invite-notice" class="match-status" hidden><span id="match-invite-message" role="status"></span> <button type="button" class="match-secondary" id="match-open-inbox">查看邀請</button></div>
+        <form id="match-add-gender" class="match-panel" hidden><label>補填性別自我認同（公開） <select name="gender" required><option value="">請選擇</option><option>女性</option><option>男性</option><option>非二元</option><option>其他</option><option>不公開</option></select></label> <button class="match-secondary" type="submit">儲存自我認同</button></form>
         <div class="match-userbar"><p>目前身分：<strong id="match-user-name">尚未登入</strong><small id="match-user-email"></small></p><div class="match-user-actions"><button id="match-refresh" type="button" class="match-secondary">更新配對狀態</button><button id="match-toggle-profile" class="match-secondary" type="button" hidden>暫停公開卡片</button><button id="match-share-profile" class="match-secondary" type="button" hidden>分享我的卡片</button><button id="match-edit-profile" class="match-secondary" type="button">編輯我的卡片</button></div></div>
         <div class="match-tabs" role="tablist" aria-label="舞伴配對功能"><button type="button" role="tab" aria-selected="true" data-match-tab="browse">尋找舞伴</button><button type="button" role="tab" aria-selected="false" data-match-tab="profile">我的資料</button><button type="button" role="tab" aria-selected="false" data-match-tab="inbox">邀請匣 <span id="match-inbox-count"></span></button><button type="button" role="tab" aria-selected="false" data-match-tab="matches">配對成功</button></div>
 
@@ -41,6 +43,7 @@
               <label>公開暱稱<input name="nickname" required maxlength="24" autocomplete="nickname" placeholder="例如：小舞"></label>
               <label>系所<input name="department" required maxlength="40" list="ntpu-departments" placeholder="例如：企業管理學系"></label>
               <datalist id="ntpu-departments"><option value="法律學系"><option value="企業管理學系"><option value="金融與合作經營學系"><option value="會計學系"><option value="統計學系"><option value="公共行政暨政策學系"><option value="社會學系"><option value="經濟學系"><option value="中國文學系"><option value="應用外語學系"><option value="歷史學系"><option value="資訊工程學系"><option value="電機工程學系"><option value="通訊工程學系"></datalist>
+              <label>性別自我認同（公開）<select name="gender"><option value="">請選擇</option><option>女性</option><option>男性</option><option>非二元</option><option>其他</option><option>不公開</option></select></label>
               <label class="match-wide">簡短介紹<textarea name="intro" required maxlength="180" rows="4" placeholder="分享喜歡的音樂、興趣，或希望怎麼度過舞會。"></textarea><small><span id="match-intro-count">0</span>/180</small></label>
               <label>聯絡方式（不公開）<select name="contactType" required><option value="">請選擇</option><option value="Instagram">Instagram</option><option value="LINE">LINE</option><option value="Email">Email</option></select></label>
               <label>聯絡帳號（不公開）<input name="contactValue" required maxlength="100" autocomplete="off" placeholder="配對成功後才顯示"></label>

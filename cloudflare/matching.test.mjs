@@ -33,6 +33,7 @@ import worker from './worker.mjs';
 const testDb = new DatabaseSync(':memory:');
 testDb.exec(readFileSync(new URL('./migrations/0001_matching.sql',import.meta.url),'utf8'));
 testDb.exec(mutual);
+testDb.exec(readFileSync(new URL('./migrations/0003_profile_gender.sql',import.meta.url),'utf8'));
 const env = { GOOGLE_CLIENT_ID:'test', DB:{
   prepare(sql) {
     const stmt = testDb.prepare(sql);
@@ -75,9 +76,19 @@ for (const u of ['a','b','c']) {
 }
 await call('a','save',{...save,create:false});
 await call('a','save',{...save,create:false},409);
+await call('a','gender',{gender:'非二元'});
+await call('a','gender',{gender:'女性'},409);
+assert.equal((await call('a')).profile.editCount,1);
 const recipient = (await call('b')).user.uid;
 await call('a','invite',{recipient});
-const id = (await call('b')).requests[0].id;
+assert.equal((await call('b','inbox')).count,1);
+const [incoming] = (await call('b')).requests;
+assert.equal(incoming.gender,'非二元');
+const id = incoming.id;
+const third = (await call('c')).user.uid;
+await call('b','invite',{recipient:third});
+const outgoing = (await call('b')).requests.find(r=>r.recipientId===third);
+await call('b','respond',{id:outgoing.id,status:'withdrawn'});
 assert.equal((await call('a')).pair,null);
 await call('c','respond',{id,status:'accepted'},409);
 await call('b','respond',{id,status:'accepted'});

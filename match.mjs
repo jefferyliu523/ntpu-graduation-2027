@@ -190,6 +190,7 @@ function fillProfileForm() {
   form.nickname.value = state.profile.nickname || "";
   form.department.value = state.profile.department || "";
   form.intro.value = state.profile.intro || "";
+  form.gender.value = state.profile.gender || "";
 
     form.contactType.value = "";
     form.contactValue.value = "";
@@ -358,7 +359,7 @@ function renderProfiles() {
         <article class="match-card">
           <div class="match-card-top"><span>NTPU PROM CARD</span><span>✦</span></div>
           <h3>${escapeHtml(profile.nickname)}</h3>
-          <p class="department">${escapeHtml(profile.department)}</p>
+          <p class="department">${escapeHtml(profile.department)}${profile.gender && profile.gender !== "不公開" ? " · " + escapeHtml(profile.gender) : ""}</p>
           <p class="intro">${escapeHtml(profile.intro)}</p>
           <button class="button" type="button" data-invite="${profile.id}"${cardBlocked ? " disabled" : ""}>${buttonLabel}</button>
         </article>`;
@@ -381,7 +382,7 @@ function renderRequests() {
   const pendingIncoming = state.requests.filter(
     (request) => request.recipientId === state.user.uid && request.status === "pending"
   );
-  elements.inboxCount.textContent = pendingIncoming.length ? String(pendingIncoming.length) : "";
+  showInviteCount(pendingIncoming.length);
 
   if (!state.requests.length) {
     elements.requestList.innerHTML = '<p class="match-empty">目前還沒有邀請。</p>';
@@ -415,7 +416,7 @@ function renderRequests() {
       return `
         <article class="request-card">
           <div>
-            <h4>${direction}「${escapeHtml(profileName(otherId))}」</h4>
+            <h4>${direction}「${escapeHtml(profileName(otherId))}」${request.gender && request.gender !== "不公開" ? "（" + escapeHtml(request.gender) + "）" : ""}</h4>
             <p>${request.message ? escapeHtml(request.message) : "沒有附加訊息"}</p>
             <span class="request-status">${incoming ? "收到的邀請" : "送出的邀請"} · ${displayStatus}</span>
           </div>
@@ -465,6 +466,7 @@ async function refresh() {
   renderProfiles();
   renderRequests();
   fillProfileForm();
+  $("#match-add-gender").hidden = !state.profile || Boolean(state.profile.gender);
   if (elements.shareProfile) elements.shareProfile.hidden = !state.profile;
   if (elements.toggleProfile) {
     elements.toggleProfile.hidden = !state.profile;
@@ -595,7 +597,8 @@ elements.profileForm.addEventListener("submit", async (event) => {
   const profile = {
     nickname: String(form.get("nickname")).trim(),
     department: String(form.get("department")).trim(),
-    intro: String(form.get("intro")).trim()
+    intro: String(form.get("intro")).trim(),
+    gender: form.get("gender")
   };
   const contact = {
     type: String(form.get("contactType")),
@@ -704,6 +707,60 @@ elements.successList.addEventListener("click", async (event) => {
   }
 });
 
+function showInviteCount(count) {
+  elements.inboxCount.textContent = count ? String(count) : "";
+  $("#match-invite-notice").hidden = count === 0;
+  $("#match-invite-message").textContent = count ? `你有 ${count} 則待回覆的舞伴邀請。` : "";
+}
+
+async function checkIncomingInvites() {
+  if (!state.user || document.hidden) return;
+  try {
+    const {count} = await api("inbox");
+    showInviteCount(count);
+  } catch {
+    // Keep the last known count until the next successful check.
+  }
+}
+
+window.addEventListener("focus", checkIncomingInvites);
+window.setInterval(checkIncomingInvites, 90000);
+$("#match-open-inbox").addEventListener("click", async () => {
+  try {
+    await dataSource.load();
+    renderRequests();
+    renderProfiles();
+    await renderMatches();
+    switchTab("inbox");
+    elements.requestList.scrollIntoView({block:"nearest"});
+  } catch (error) { setStatus(error.message, "error"); }
+});
+$("#match-add-gender").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button");
+  button.disabled = true;
+  try {
+    await api("gender", {gender:form.elements.gender.value});
+    await refresh();
+    setStatus("已儲存性別自我認同。", "success");
+  } catch (error) { setStatus(error.message, "error"); }
+  finally { button.disabled = false; }
+});
+
+const loginUrl = new URL("match.html", location.href);
+if (/Android/i.test(navigator.userAgent) && loginUrl.protocol === "https:") {
+  const chrome = $("#match-open-chrome");
+  chrome.href = `intent://${loginUrl.host}${loginUrl.pathname}#Intent;scheme=https;package=com.android.chrome;end`;
+  chrome.hidden = false;
+}
+$("#match-copy-link").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(loginUrl.href);
+    setStatus("已複製網址，可以貼到手機的 Chrome 或 Safari。", "success");
+  } catch { window.prompt("請複製這個網址，再貼到外部瀏覽器。", loginUrl.href); }
+});
+
 leaveApp();
 if (!apiOrigin || !googleClientId) {
   setStatus("配對服務尚未完成設定。","warning");
@@ -711,8 +768,8 @@ if (!apiOrigin || !googleClientId) {
   const script = document.createElement("script");
   script.src = "https://accounts.google.com/gsi/client";
   script.onload = () => {
-    google.accounts.id.initialize({client_id:googleClientId,hd:"gm.ntpu.edu.tw",callback:login});
-    google.accounts.id.renderButton(elements.login,{theme:"outline",size:"large",locale:"zh_TW"});
+    google.accounts.id.initialize({client_id:googleClientId,hd:"gm.ntpu.edu.tw",use_fedcm_for_button:true,callback:login});
+    google.accounts.id.renderButton(elements.login,{theme:"outline",size:"large",locale:"zh_TW",width:Math.min(220, Math.max(140, elements.login.parentElement.clientWidth))});
   };
   script.onerror = () => setStatus("Google 登入無法載入，請重新整理。","error");
   document.head.append(script);

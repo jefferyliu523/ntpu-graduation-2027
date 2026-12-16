@@ -83,6 +83,9 @@ body #main .dress-guide { color:var(--ink); }
 .match-overview .privacy-card { margin-top:16px; box-shadow:none; transform:none; border-color:var(--rule); }
 .match-overview .match-auth { background:var(--white); color:var(--ink); border-color:var(--rule); gap:12px; }
 .match-page #match-app { margin-top:16px; border-top:1px solid var(--ink); }
+.match-page #match-invite-notice { background:var(--blue); color:var(--ink); }
+.match-page #match-invite-notice[hidden],.match-page #match-open-chrome[hidden],.match-page #match-add-gender[hidden] { display:none; }
+.match-page #match-add-gender select { font:inherit; padding:8px; margin:4px 0; }
 .match-overview .match-auth p { color:var(--ink); }
 body #main .registration-choice,body #main .registration-choice .section-copy { color:var(--ink); }
 body #main .registration-paths article { border-color:var(--rule); min-width:0; }

@@ -57,15 +57,20 @@ async function handle(db, identity, action, data) {
   }
   if (!member) return reply({error:"請重新登入。"},401);
   const id = member.id;
-  const page = cursor => q("SELECT *,1 AS active FROM available_profiles WHERE id>? AND id<>? ORDER BY id LIMIT 13",cursor,id);
+  if (action === "inbox") {
+    const row = await q("SELECT count(*) AS count FROM requests WHERE recipient=? AND status='pending'",id).first();
+    return reply(row);
+  }
+  const page = cursor => q(`SELECT a.*,p.gender,1 AS active FROM available_profiles a
+    JOIN profiles p USING(id) WHERE a.id>? AND a.id<>? ORDER BY a.id LIMIT 13`,cursor,id);
   const pack = rows => ({profiles:rows.slice(0,12), cursor:rows.length>12 ? rows[11].id : null});
   if (action === "more") return reply(pack((await page(field(data.cursor,128)).all()).results));
   if (action === "load") {
     const [own, cards, invites, pair] = await db.batch([
-      q("SELECT id,nickname,department,intro,active,edit_count AS editCount FROM profiles WHERE id=?",id),
+      q("SELECT id,nickname,department,intro,gender,active,edit_count AS editCount FROM profiles WHERE id=?",id),
       page(""),
       q(`SELECT r.id,r.sender AS senderId,r.recipient AS recipientId,
-         CASE WHEN r.mutual_of IS NOT NULL THEN 'mutual' ELSE r.status END AS status,r.message,p.nickname
+         CASE WHEN r.mutual_of IS NOT NULL THEN 'mutual' ELSE r.status END AS status,r.message,p.nickname,p.gender
          FROM requests r JOIN profiles p ON p.id=CASE WHEN r.sender=? THEN r.recipient ELSE r.sender END
          WHERE r.sender=? OR r.recipient=? ORDER BY r.updated_at`,id,id,id),
       q("SELECT partner_id AS partnerId,c.type,c.value FROM pairings JOIN contacts c ON c.id=partner_id WHERE user_id=?",id)
@@ -76,16 +81,22 @@ async function handle(db, identity, action, data) {
   }
   if (action === "save") {
     const {profile:p,contact:c} = data;
-    const fields = [field(p.nickname,24),field(p.department,40),field(p.intro,180),id];
+    const gender = p.gender ?? "";
+    if (!["","女性","男性","非二元","其他","不公開"].includes(gender)) throw Error("input");
+    const fields = [field(p.nickname,24),field(p.department,40),field(p.intro,180),gender,id];
     const insert = data.create === true;
     const write = insert
-      ? q("INSERT INTO profiles(nickname,department,intro,id) VALUES(?,?,?,?)",...fields)
-      : q("UPDATE profiles SET nickname=?,department=?,intro=?,edit_count=edit_count+1 WHERE id=?",...fields);
+      ? q("INSERT INTO profiles(nickname,department,intro,gender,id) VALUES(?,?,?,?,?)",...fields)
+      : q("UPDATE profiles SET nickname=?,department=?,intro=?,gender=CASE WHEN ?='' THEN gender ELSE ? END,edit_count=edit_count+1 WHERE id=?",...fields.slice(0,4),gender,id);
     if (!["Instagram","Email","LINE"].includes(c.type)) throw Error("input");
     await db.batch([write,q("INSERT INTO contacts(id,type,value) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET type=excluded.type,value=excluded.value",id,c.type,field(c.value,100))]);
     return reply({ok:true});
   }
   let result;
+  if (action === "gender" && ["女性","男性","非二元","其他","不公開"].includes(data.gender)) {
+    result = await q("UPDATE profiles SET gender=? WHERE id=? AND gender=''",data.gender,id).run();
+    return result.meta.changes ? reply({ok:true}) : reply({error:"自我認同已設定，請重新整理。"},409);
+  }
   if (action === "visibility" && typeof data.active === "boolean") {
     result = await q("UPDATE profiles SET active=? WHERE id=?",Number(data.active),id).run();
   } else if (action === "invite") {
