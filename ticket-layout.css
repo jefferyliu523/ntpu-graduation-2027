@@ -130,3 +130,40 @@ body #main .registration-path-actions .registration-next-button { background:var
   body .products { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:420px) { body .products { grid-template-columns:1fr; } }
+
+
+/* 加上內層虛線框與邊框加強，不動原本排版 === */
+/* 1. 分頁外框與內層虛線 */
+body .ticket-header .ticket-tabs a {
+  border: 1.5px solid var(--ink);
+  border-bottom: 0;
+}
+
+.ticket-tabs a::before {
+  border: 1px dashed rgba(25, 25, 21, 0.55);
+  border-bottom: 0;
+}
+
+/* 2. 右上角按鈕內層虛線框 */
+.ticket-mast .mast-actions a {
+  position: relative;
+  border: 1.5px solid var(--ink);
+}
+
+.ticket-mast .mast-actions a::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed rgba(25, 25, 21, 0.55);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.ticket-mast .mast-vote {
+  background: var(--blue);
+}
+
+/* 3. 主內容框線加重，呼應資料夾視覺 */
+body #main {
+  border: 1.5px solid var(--ink);
+}
