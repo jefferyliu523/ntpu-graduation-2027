@@ -1,132 +1,243 @@
-:root { --paper:#f9f5e7; --ink:#191915; --blue:#a6d5de; --rule:#8f8a7c; --accent:#292923; --white:#fffdf7; }
-body {
-  color:var(--ink);
-  background-color:var(--paper);
-  background-image:linear-gradient(#514d3c14 1px,transparent 1px),linear-gradient(90deg,#514d3c14 1px,transparent 1px);
-  background-size:56px 56px;
+/* === 復古票根風 Header 升級（虛線分頁、Disco 球、票根按鈕） === */
+
+/* 1. 頁首整體背景與左上角 Disco 球 */
+body .ticket-header {
+  position: relative;
 }
-body .announcement { background:var(--paper); color:var(--ink); border-block-end:4px double var(--rule); padding:9px 12px; font-size:clamp(10px,1.4vw,14px); }
-body .ticket-header { position:relative; inset:auto; z-index:2; display:block; max-width:1150px; margin:auto; padding:0; background:transparent; border:0; box-shadow:none; }
-.ticket-mast { display:grid; grid-template-columns:1fr auto; align-items:center; gap:24px; min-height:104px; padding:12px 16px; }
-.mast-logo { color:var(--ink); text-decoration:none; font:bold clamp(26px,4.4vw,49px)/.87 Impact,'Arial Narrow',sans-serif; letter-spacing:-.035em; }
-.ticket-mast .mast-logo { justify-self:start; padding:.23em .27em .2em; border:1px solid var(--ink); background:var(--paper); }
-.mast-logo em { color:var(--blue); -webkit-text-stroke:1px var(--ink); font-style:normal; font-size:1.18em; }
-.mast-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
-.mast-actions > *, .footer-faq,.product-detail { background:var(--paper); color:var(--ink); border:1px solid var(--rule); padding:7px 10px; text-decoration:none; font:inherit; font-size:13px; font-weight:800; cursor:pointer; border-radius:5px; }
-.ticket-mast .mast-registration { background:var(--blue); border-color:var(--ink); white-space:nowrap; }
-.ticket-mast .mast-actions { gap:10px; }
-.ticket-mast .mast-actions a { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:8px 16px; font-size:16px; white-space:nowrap; }
-.ticket-mast .mast-vote { border-color:var(--ink); }
-.ticket-mast .mast-vote[aria-current="page"],.ticket-mast .mast-actions a:hover { background:var(--blue); }
-body .ticket-header .ticket-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:0; padding:0 10px; gap:3px; overflow:visible; width:100%; }
-body .ticket-header .ticket-tabs a { display:grid; place-content:center; text-align:center; position:relative; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:14px 14px 0 0; padding:9px 2px 8px; min-height:44px; min-width:0; font-size:clamp(11px,1.4vw,15px); line-height:1.15; text-decoration:none; }
-.ticket-tabs a::before { content:""; position:absolute; inset:4px 5px 0; border:0; border-radius:10px 10px 0 0; pointer-events:none; }
-body .ticket-header .ticket-tabs a[aria-current="page"] { color:var(--ink); background:var(--blue); }
-body .ticket-header .ticket-tabs a::after { display:none; }
-body #main { max-width:1150px; width:calc(100% - 24px); margin:0 auto 24px; padding:10px; background:var(--paper); border:1px solid var(--rule); border-radius:12px; box-shadow:0 6px 24px #202c2b0c; }
-body #main > section { max-width:none; }
-body #main > .section:not(.countdown-board) { padding:clamp(15px,3vw,37px); background:var(--paper); border:1px solid var(--rule); margin-top:12px; }
-body #main > .countdown-board { margin:0 0 14px; padding:0; border:0; background:transparent; }
-.countdown-board .countdown-heading,.countdown-board .countdown-caption { display:none; }
-body .countdown-board .countdown-grid { display:block; max-width:none; }
-body .countdown-board .countdown-card { display:grid; grid-template-columns:minmax(125px,1fr) 4fr; align-items:center; margin:0; padding:8px 12px; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:6px; }
-body .countdown-board .countdown-card-head { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin:0; padding:0; border:0; }
-.countdown-card-head time { margin:0; }
-body .countdown-board .countdown-units { margin:0; grid-template-columns:repeat(4,minmax(0,1fr)); }
-body .countdown-board .countdown-units[hidden] { display:none; }
-body .countdown-board .countdown-units strong { color:var(--ink); font-size:clamp(24px,3vw,39px); }
-body #main .page-hero { padding:clamp(15px,3vw,32px); min-height:0; background:var(--paper); color:var(--ink); border:1px solid var(--rule); }
-body #main .page-hero h1 { font-size:clamp(38px,7vw,82px); }
-body #main .page-hero h1 br { display:none; }
-body #main .page-hero h1 span { color:#287482; margin-inline-start:.12em; }
-body #main .page-hero-copy { color:var(--ink); }
-body .page-stamp,body .privacy-card,body .match-auth,body .match-userbar,body .ticket { background:var(--blue); color:var(--ink); }
-.venue-heading h1 { font-size:clamp(25px,4vw,43px); margin:0; }
-body .venue-layout { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:clamp(12px,3vw,26px); align-items:start; }
-.venue-illustration { margin:0; background:var(--white); border:1px solid var(--rule); border-radius:8px; overflow:hidden; }
-.venue-illustration img { display:block; width:100%; height:auto; }
-.venue-zones { display:grid; gap:7px; align-content:start; }
-.venue-zones details { background:var(--paper); border:1px solid var(--rule); padding:9px; border-radius:6px; }
-.venue-zones details[open] { background:#d9edf0; }
-.venue-zones summary { cursor:pointer; font-weight:800; }
-.venue-zones p { margin:6px 0 0; font-size:14px; }
-html:has(.ticket-header) { scroll-padding-top:12px; }
-body .products { grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,2vw,22px); }
-body .products article { display:flex; flex-direction:column; background:var(--white); border:1px solid var(--rule); min-width:0; overflow:hidden; border-radius:6px; }
-body .products .product-art { display:block; position:relative; width:100%; aspect-ratio:1; height:auto; min-height:0; padding:0; border:0; border-radius:0; background:#eee8d8; cursor:pointer; }
-body .products .product-art img { display:block; width:100%; height:100%; object-fit:contain; }
-body .products .product-art:focus-visible { outline-offset:-4px; }
-body .products .product-info { padding:10px 12px; min-width:0; justify-content:center; text-align:center; }
-body .product-info h3 { font-size:clamp(13px,1.6vw,18px); }
-.product-detail { margin-block-start:6px; background:var(--blue); }
-.ticket-modal { width:min(700px,calc(100% - 28px)); max-height:90dvh; background:var(--paper); color:var(--ink); border:1px solid var(--rule); border-radius:10px; padding:clamp(12px,4vw,27px); }
-.ticket-modal::backdrop { background:#19191599; }
-.ticket-modal article { border:3px double var(--rule); background:var(--blue); padding:18px; }
-.ticket-modal dl div { display:grid; grid-template-columns:105px 1fr; border-top:1px dashed; padding:6px 0; }
-.ticket-modal dd { margin:0; }
-.ticket-modal .mast-actions { margin-top:12px; }
-body #main .section-heading p,body #main .section-copy { color:var(--ink); }
-body #main .button,body #main .match-tabs button[aria-selected="true"],body #main .vote-btn-primary { background:var(--accent); color:var(--white); border-color:var(--accent); box-shadow:none; }
-body #main .button:not(:disabled):not([aria-disabled="true"]):hover,body #main .vote-btn-primary:not(:disabled):hover { background:var(--blue); color:var(--ink); }
-body #main .button[aria-disabled="true"],body #main button:disabled { opacity:.68; cursor:default; }
-body #main .match-secondary,body #main .product-detail { background:var(--white); color:var(--accent); border-color:var(--rule); box-shadow:none; }
-body #main .match-status:not([data-tone]), body #main .match-status[data-tone="success"] { background:var(--accent); color:var(--white); }
-body #main .match-card,body #main .request-card { background:var(--white); border-color:var(--rule); box-shadow:none; }
-body #main .closing { background:var(--accent); color:var(--white); margin-top:12px; border-radius:8px; }
-body #main .closing :is(a,i) { color:var(--white); }
-.ticket-header a:focus-visible,.ticket-header button:focus-visible,#main button:focus-visible { outline:3px solid #107382; outline-offset:2px; }
-body #main .vote-hero { text-align:left; margin-bottom:14px; }
-body #main .vote-hero h1 { font-size:clamp(28px,4.4vw,53px); line-height:1.12; }
-.vote-hero .vote-intro { margin:0; }
-.vote-hero .page-stamp strong { font-size:clamp(32px,4.4vw,58px); }
-body #main .vote-action-bar,body #main .vote-nominate-panel,body #main .vote-candidate-card { color:var(--ink); border-color:var(--rule); background:var(--white); }
-body #main .vote-auth-box { min-width:0; }
-body #main .dress-guide { color:var(--ink); }
-.dress-guide .dress-heading { gap:clamp(14px,4vw,42px); }
-.dress-guide .eyebrow,.dress-guide .dress-heading > p,.dress-guide .dress-cards :is(span,p,small) { color:var(--ink); }
-.dress-guide .dress-cards { margin-top:20px; }
-.dress-guide .dress-cards article { min-height:0; border:1px solid var(--rule); background:var(--white); }
-.dress-guide .dress-cards small { border-color:var(--rule); }
-.match-overview { display:flex; flex-direction:column; gap:16px; }
-.match-overview .match-heading { display:block; margin:0; }
-.match-overview h2 { font-size:clamp(25px,3.5vw,39px); line-height:1.15; margin:8px 0 12px; }
-.match-overview .privacy-card { margin-top:16px; box-shadow:none; transform:none; border-color:var(--rule); }
-.match-overview .match-auth { background:var(--white); color:var(--ink); border-color:var(--rule); gap:12px; }
-.match-page #match-app { margin-top:16px; border-top:1px solid var(--ink); }
-.match-page #match-invite-notice { background:var(--blue); color:var(--ink); }
-.match-page #match-outgoing-note { margin:0 0 12px; }
-.match-page #match-auth[hidden],.match-page #match-outgoing-note[hidden],.browser-login-manual[hidden] { display:none; }
-.browser-login-help { flex-basis:100%; width:100%; font-size:14px; color:var(--ink); }
-.browser-login-help p { margin:0 0 8px; }
-.browser-login-copy { background:var(--paper); color:var(--ink); font:inherit; font-weight:700; padding:8px 12px; border:1px solid var(--rule); border-radius:5px; cursor:pointer; }
-.browser-login-manual,.browser-login-status { display:block; margin-top:6px; }
-.browser-login-status:empty { display:none; }
-.browser-login-manual input { display:block; width:100%; padding:8px; font:inherit; }
-.match-overview .match-auth:has(.browser-login-help) { flex-wrap:wrap; }
-.match-page #match-invite-error { color:#9c2635; }
-.match-page #match-invite-notice[hidden],.match-page #match-add-gender[hidden] { display:none; }
-.match-page #match-add-gender select { font:inherit; padding:8px; margin:4px 0; }
-.match-overview .match-auth p { color:var(--ink); }
-body #main .registration-choice,body #main .registration-choice .section-copy { color:var(--ink); }
-body #main .registration-paths article { border-color:var(--rule); min-width:0; }
-body #main .registration-paths .match-path { background:var(--blue); }
-.registration-path-actions { align-items:stretch; }
-body #main .registration-path-actions .button { display:inline-flex; justify-content:center; align-items:center; min-height:44px; padding:9px 14px; margin:0; text-align:center; text-decoration:none; }
-body #main .registration-path-actions .registration-next-button { background:var(--white); color:var(--ink); }
-@media(max-width:760px) {
-  body .venue-layout { grid-template-columns:1fr; }
-  .ticket-mast { gap:10px; padding:12px; min-height:96px; }
-  .mast-actions { gap:5px; }
-  .mast-actions > * { padding:5px 6px; font-size:11px; }
-  .ticket-mast .mast-actions { gap:6px; }
-  .ticket-mast .mast-actions a { min-height:44px; padding:7px 9px; font-size:clamp(12px,3.25vw,15px); }
-  .ticket-tabs b { display:none; }
-  body .ticket-header .ticket-tabs a { display:block; padding-block:12px; font-size:clamp(10px,2.8vw,14px); }
-  body #main { width:calc(100% - 12px); padding:6px; }
-  body .countdown-board .countdown-card { grid-template-columns:1fr; }
-  body .countdown-board .countdown-card-head { justify-content:space-between; padding-bottom:4px; }
-  body .countdown-board .countdown-card-head h3 { font-size:14px; }
-  body .countdown-board .countdown-units { border-top:1px solid #29292350; padding-top:6px; }
-  body .products { grid-template-columns:repeat(2,minmax(0,1fr)); }
+
+.ticket-mast {
+  position: relative;
+  min-height: 118px;
+  padding: 16px 20px 12px;
+  overflow: visible;
 }
-@media(max-width:420px) { body .products { grid-template-columns:1fr; } }
+
+/* 垂吊 Disco 球（純 SVG 向量繪製，不需額外上傳圖片檔） */
+.ticket-mast::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: clamp(235px, 27vw, 310px);
+  width: 68px;
+  height: 112px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 120'%3E%3Cline x1='40' y1='0' x2='40' y2='36' stroke='%23191915' stroke-width='1.5'/%3E%3Ccircle cx='40' cy='70' r='31' fill='%23f9f5e7' stroke='%23191915' stroke-width='1.8'/%3E%3CclipPath id='c'%3E%3Ccircle cx='40' cy='70' r='30'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)' stroke='%23191915' stroke-width='1' fill='none'%3E%3Cellipse cx='40' cy='70' rx='10' ry='31'/%3E%3Cellipse cx='40' cy='70' rx='21' ry='31'/%3E%3Cline x1='40' y1='39' x2='40' y2='101'/%3E%3Cline x1='9' y1='70' x2='71' y2='70'/%3E%3Cellipse cx='40' cy='54' rx='27' ry='4.5'/%3E%3Cellipse cx='40' cy='86' rx='27' ry='4.5'/%3E%3Cpath d='M16 49 Q40 53 64 49 M16 91 Q40 87 64 91'/%3E%3Crect x='22' y='57' width='8' height='9' fill='%23c8c6ba' opacity='.85'/%3E%3Crect x='40' y='45' width='10' height='7' fill='%23a6d5de' opacity='.85'/%3E%3Crect x='49' y='69' width='9' height='10' fill='%23191915' opacity='.22'/%3E%3Crect x='30' y='71' width='9' height='10' fill='%23a6d5de' opacity='.6'/%3E%3Crect x='19' y='71' width='9' height='9' fill='%23191915' opacity='.18'/%3E%3C/g%3E%3Cpath d='M14 28 l2.5 5 5 2.5 -5 2.5 -2.5 5 -2.5 -5 -5 -2.5 5 -2.5 z' fill='%23f9f5e7' stroke='%23191915' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 2. 左上角 Logo 文字與右側副標（移除外方框，加入星芒與 2027 GRADUATION SOCIAL CLUB） */
+.ticket-mast .mast-logo {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: end;
+  column-gap: 10px;
+  padding: 4px 6px 2px 2px;
+  border: 0;
+  background: transparent;
+  font: 900 clamp(28px, 4vw, 44px)/.88 Impact, 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  letter-spacing: -.03em;
+  z-index: 2;
+}
+
+.ticket-mast .mast-logo br {
+  display: block;
+}
+
+.ticket-mast .mast-logo em {
+  grid-column: 1;
+  color: var(--blue);
+  -webkit-text-stroke: 1.2px var(--ink);
+  font-style: normal;
+  font-size: 1.12em;
+  line-height: .88;
+}
+
+/* 副標文字：2027 GRADUATION SOCIAL CLUB */
+.ticket-mast .mast-logo::after {
+  content: "2027\AGRADUATION\ASOCIAL CLUB";
+  grid-column: 2;
+  grid-row: 2;
+  white-space: pre;
+  font: 800 clamp(9px, 1vw, 11.5px)/1.18 'Barlow Condensed', Arial, sans-serif;
+  letter-spacing: .04em;
+  color: var(--ink);
+  padding-bottom: 3px;
+}
+
+/* Logo 右側小星芒 */
+.ticket-mast .mast-logo::before {
+  content: "✦";
+  position: absolute;
+  top: 28%;
+  right: 8px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+/* 3. 右上角票根造型按鈕（左右半圓缺口 + 內層虛線框） */
+.ticket-mast .mast-actions {
+  gap: 14px;
+  align-items: center;
+  z-index: 2;
+}
+
+.ticket-mast .mast-actions a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 9px 22px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 2px 0 rgba(25, 25, 21, 0.14);
+  transition: transform .15s ease, background .15s ease;
+  /* 左右兩側半圓票根缺口效果 */
+  -webkit-mask-image:
+    radial-gradient(circle 6px at 0 50%, transparent 98%, #000 100%),
+    radial-gradient(circle 6px at 100% 50%, transparent 98%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 6px at 0 50%, transparent 98%, #000 100%),
+    radial-gradient(circle 6px at 100% 50%, transparent 98%, #000 100%);
+  mask-composite: intersect;
+}
+
+/* 票根內層虛線框 */
+.ticket-mast .mast-actions a::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed rgba(25, 25, 21, 0.65);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* 「立即報名」：米白票根、微傾斜 */
+.ticket-mast .mast-registration {
+  background: var(--paper);
+  transform: rotate(-1.5deg);
+}
+
+/* 「舞王舞后票選」：薄荷藍票根 + 小票券圖示 */
+.ticket-mast .mast-vote {
+  background: var(--blue);
+  padding-left: 38px;
+}
+
+.ticket-mast .mast-vote::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  width: 17px;
+  height: 13px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18' fill='none' stroke='%23191915' stroke-width='2'%3E%3Cpath d='M2 3h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4V3z'/%3E%3Cline x1='8' y1='4' x2='8' y2='14' stroke-dasharray='2 2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+}
+
+.ticket-mast .mast-actions a:hover {
+  transform: translateY(-1px) rotate(0deg);
+  filter: brightness(0.97);
+}
+
+/* 4. 導覽列 5 個資料夾分頁（外實線 + 內虛線框） */
+body .ticket-header .ticket-tabs {
+  gap: 5px;
+  padding: 0 12px;
+  align-items: end;
+}
+
+body .ticket-header .ticket-tabs a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 11px 10px 9px;
+  min-height: 46px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  font-size: clamp(11px, 1.3vw, 14px);
+  font-weight: 800;
+  z-index: 2;
+}
+
+/* 分頁內的虛線框 */
+body .ticket-header .ticket-tabs a::before {
+  content: "";
+  position: absolute;
+  inset: 4px 5px 0;
+  border: 1.2px dashed rgba(25, 25, 21, 0.55);
+  border-bottom: 0;
+  border-radius: 11px 11px 0 0;
+  pointer-events: none;
+}
+
+body .ticket-header .ticket-tabs a[aria-current="page"] {
+  background: var(--blue);
+  color: var(--ink);
+}
+
+body .ticket-header .ticket-tabs a:hover:not([aria-current="page"]) {
+  background: #e3f2f4;
+}
+
+/* 5. 主內容容器上緣邊框加重，讓分頁像插在資料夾上 */
+body #main {
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 8px 24px #202c2b12;
+}
+
+/* 手機版微調，避免 Disco 球遮住按鈕 */
+@media (max-width: 760px) {
+  .ticket-mast::before {
+    display: none;
+  }
+  .ticket-mast .mast-logo::before {
+    display: none;
+  }
+  .ticket-mast .mast-actions {
+    gap: 8px;
+  }
+  .ticket-mast .mast-actions a {
+    min-height: 40px;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+  .ticket-mast .mast-vote {
+    padding-left: 28px;
+  }
+  .ticket-mast .mast-vote::after {
+    left: 8px;
+    width: 14px;
+    height: 11px;
+  }
+  body .ticket-header .ticket-tabs {
+    gap: 3px;
+    padding: 0 6px;
+  }
+  body .ticket-header .ticket-tabs a {
+    flex-direction: column;
+    gap: 1px;
+    padding: 9px 2px 7px;
+    border-radius: 12px 12px 0 0;
+  }
+  body .ticket-header .ticket-tabs a::before {
+    inset: 3px 3px 0;
+    border-radius: 9px 9px 0 0;
+  }
+}
