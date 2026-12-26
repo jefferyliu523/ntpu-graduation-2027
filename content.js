@@ -16,6 +16,25 @@ window.PROM_CONTENT = {
   purchaseUrl: '',
   voteApiUrl: '',
   registration: '報名尚未開放。正式日期、票價與報名連結將由主辦單位確認後更新於此。',
+  
+  galleryPhotos: [
+    {
+      src: 'assets/one-last-dance-hero.jpg',
+      alt: '2027 畢業舞會主視覺海報',
+      caption: 'ONE LAST DANCE · 2027 畢業舞會'
+    },
+    {
+      src: 'assets/venue-map.png',
+      alt: '畢業舞會會場配置示意圖',
+      caption: '會場動線與拍照區配置示意'
+    },
+    {
+      src: 'assets/products/postcards.png',
+      alt: 'NTPU 畢業紀念明信片',
+      caption: '2027 畢業紀念周邊預覽'
+    }
+  ],
+  
   products: {
     cupSleeve: { title: 'Happy Graduation 杯套', description: '米白色布面杯套搭配長提把，印有 Happy Graduation 2027 與畢業角色圖案。' },
     toteBag: { title: 'NTPU 畢業帆布袋', description: '米白色帆布袋搭配 NTPU、Class of 2027 與鴨子角色圖案。' },
