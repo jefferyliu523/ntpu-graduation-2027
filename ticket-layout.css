@@ -462,3 +462,61 @@ body #main > .photo-gallery {
     padding: 0.1em 0.95em 0.12em 0.48em;
   }
 }
+
+/* === 頁首 Logo 右側 Disco 燈球 === */
+.ticket-mast .mast-brand {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: clamp(10px, 2vw, 24px);
+  justify-self: start;
+  min-width: 0;
+}
+
+.ticket-mast .mast-brand .mast-logo {
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.ticket-mast .mast-disco {
+  display: block;
+  align-self: flex-start;
+  margin-top: -12px;
+  height: clamp(66px, 8vw, 88px);
+  flex-shrink: 0;
+  color: var(--ink);
+  pointer-events: none;
+  user-select: none;
+  transform-origin: top center;
+}
+
+.ticket-mast .mast-disco svg {
+  display: block;
+  height: 100%;
+  width: auto;
+}
+
+@media (max-width: 760px) {
+  .ticket-mast .mast-brand {
+    gap: 6px;
+  }
+
+  .ticket-mast .mast-disco {
+    height: clamp(44px, 11vw, 60px);
+  }
+}
+
+@media (max-width: 420px) {
+  .ticket-mast .mast-brand {
+    gap: 4px;
+  }
+
+  .ticket-mast .mast-disco {
+    height: 36px;
+  }
+
+  .ticket-mast .mast-logo.mast-logo-v2 {
+    font-size: clamp(18px, 4.7vw, 22px);
+    padding: 0.1em 0.88em 0.12em 0.42em;
+  }
+}
